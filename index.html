@@ -539,7 +539,7 @@ function parseVoice(text){
   return {name:name,price:price};
 }
 var _rec=null;
-function voiceP(){
+function voiceSR(){
   var SR=window.SpeechRecognition||window.webkitSpeechRecognition,l=localStorage.getItem('sx_lang')||'ar';
   var mic=document.getElementById('mic'),vh=document.getElementById('vh');
   if(!SR){vh.textContent=LT('⚠ هذا المتصفح لا يدعم التعرف على الصوت. استعمل Chrome على Android، أو اكتب الاسم والسعر باليد.','⚠ Ce navigateur ne gère pas la reconnaissance vocale. Utilisez Chrome sur Android, ou saisissez à la main.','⚠ This browser does not support voice recognition. Use Chrome on Android, or type by hand.');return}
@@ -563,9 +563,42 @@ function voiceP(){
       if(err==='language-not-supported'&&li<langs.length-1){li++;go();return}
       if(!got&&last&&!err){fill(last);return}
       if(!got&&err!=='aborted')vh.textContent=msg(err)};
-    try{r.start()}catch(ex){_rec=null;vh.textContent='⚠ '+ex.message}}
+    try{r.start()}catch(ex){_rec=null;vh.textContent='⚠ '+ex.message}
+    var rr=r;setTimeout(function(){if(_rec===rr&&!got&&!last){try{rr.abort()}catch(e){}_rec=null;mic.textContent=LT('🎤 قل اسم المنتج وثمنه','🎤 Dites le nom et le prix','🎤 Say the product and price');vh.textContent=LT('⚠ ما وصل حتى صوت. إذا كنتِ كتصور الشاشة، وقف التسجيل (كيحبس الميكروفون). ولا دخل مفتاح Gemini فالإعدادات باش يخدم التسجيل بدون هاد المشكل.','⚠ Aucun son reçu. Si vous enregistrez l\'écran, arrêtez (il bloque le micro). Ou saisissez la clé Gemini dans Paramètres pour utiliser l\'enregistrement.','⚠ No audio received. If you are screen-recording, stop it (it blocks the mic). Or enter the Gemini key in Settings to use recording instead.')}},9000)}
   go();
 }
+var _mr=null,_ms=null,_mt=null;
+function vwav(buf,rate){var d=buf.getChannelData(0),n=d.length,o=new DataView(new ArrayBuffer(44+n*2));function w(p,t){for(var i=0;i<t.length;i++)o.setUint8(p+i,t.charCodeAt(i))}
+w(0,'RIFF');o.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');o.setUint32(16,16,true);o.setUint16(20,1,true);o.setUint16(22,1,true);o.setUint32(24,rate,true);o.setUint32(28,rate*2,true);o.setUint16(32,2,true);o.setUint16(34,16,true);w(36,'data');o.setUint32(40,n*2,true);
+for(var i=0;i<n;i++){var x=Math.max(-1,Math.min(1,d[i]));o.setInt16(44+i*2,x<0?x*32768:x*32767,true)}return new Uint8Array(o.buffer)}
+function vb64(u){var s='';for(var i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s)}
+function vToWav(blob){return blob.arrayBuffer().then(function(ab){var AC=window.AudioContext||window.webkitAudioContext,ac=new AC();return ac.decodeAudioData(ab).then(function(buf){try{ac.close()}catch(e){}
+var len=Math.max(1,Math.ceil(buf.duration*16000)),oc=new (window.OfflineAudioContext||window.webkitOfflineAudioContext)(1,len,16000),src=oc.createBufferSource();src.buffer=buf;src.connect(oc.destination);src.start();return oc.startRendering()}).then(function(r){return vwav(r,16000)})})}
+function vGem(b64){var key=localStorage.getItem('eh_gk')||'',m=localStorage.getItem('eh_gm');if(!m||/hydrogen/i.test(m))m='gemini-flash-latest';var L=[m];['gemini-2.5-flash','gemini-flash-lite-latest'].forEach(function(x){if(L.indexOf(x)<0)L.push(x)});
+var prompt='Listen to this audio. A shop owner in Morocco says a product name and its price in dirhams (Moroccan Darija Arabic, French or English). Return ONLY JSON: {"name":string,"price":number|null,"heard":string}. name = the product name only, keep model numbers and Latin letters as spoken (example: Samsung A15). price = digits only, convert spoken number words to digits. heard = the full transcript. If there is no speech, return empty name and null price.';
+var i=0;function go(){return fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(L[i])+':generateContent',{method:'POST',headers:{'content-type':'application/json','x-goog-api-key':key},body:JSON.stringify({contents:[{parts:[{text:prompt},{inline_data:{mime_type:'audio/wav',data:b64}}]}],generationConfig:{responseMimeType:'application/json',temperature:0}})}).then(function(r){if(r.ok)return r.json();if((r.status===404||r.status===503||r.status===429)&&i<L.length-1){i++;return go()}var e=new Error('HTTP '+r.status);e.status=r.status;throw e}).then(function(j){var t=((((j.candidates||[])[0]||{}).content||{}).parts||[]).map(function(p){return p.text||''}).join('').replace(/^```json|```$/g,'').trim();try{return JSON.parse(t)}catch(e){throw new Error('parse')}})}return go()}
+function voiceP(){
+  var mic=document.getElementById('mic'),vh=document.getElementById('vh');
+  function reset(){mic.textContent=LT('🎤 قل اسم المنتج وثمنه','🎤 Dites le nom et le prix','🎤 Say the product and price')}
+  if(!localStorage.getItem('eh_gk'))return voiceSR();
+  if(_mr){clearTimeout(_mt);try{_mr.stop()}catch(e){}return}
+  if(!navigator.mediaDevices||!window.MediaRecorder){vh.textContent=LT('⚠ هذا المتصفح لا يدعم التسجيل. استعمل Chrome.','⚠ Enregistrement non pris en charge. Utilisez Chrome.','⚠ Recording not supported. Use Chrome.');return}
+  vh.textContent='';
+  navigator.mediaDevices.getUserMedia({audio:true}).then(function(st){_ms=st;var ch=[],mr=new MediaRecorder(st);_mr=mr;
+    mr.ondataavailable=function(e){if(e.data&&e.data.size)ch.push(e.data)};
+    mr.onstop=function(){_mr=null;clearTimeout(_mt);st.getTracks().forEach(function(t){t.stop()});reset();
+      var blob=new Blob(ch,{type:mr.mimeType||'audio/webm'});if(blob.size<1500){vh.textContent=LT('⚠ ما تسجل حتى صوت. عاود وتكلم قريب من التيليفون.','⚠ Aucun son enregistré. Réessayez en parlant près du téléphone.','⚠ No audio recorded. Try again, speaking close to the phone.');return}
+      mic.textContent=LT('⏳ كنحول الصوت...','⏳ Transcription...','⏳ Transcribing...');
+      vToWav(blob).then(function(w){return vGem(vb64(w))}).then(function(j){reset();var nm=(j&&j.name||'').trim(),pr=(j&&j.price!=null&&j.price!=='')?String(j.price).replace(',','.'):'';
+        if(!nm&&!pr){vh.textContent=LT('⚠ ما سمعت حتى كلام فالتسجيل. عاود وتكلم بوضوح.','⚠ Aucune parole détectée. Réessayez en parlant clairement.','⚠ No speech detected. Try again speaking clearly.');return}
+        if(nm)document.getElementById('pn').value=nm;if(pr)document.getElementById('pp').value=pr;
+        vh.textContent=LT('سمعت:','J\'ai entendu :','Heard:')+' '+(j.heard||nm+' '+pr)+' — '+(pr?LT('تحقق من الاسم والسعر ثم اضغط حفظ','vérifiez le nom et le prix puis enregistrez','check name and price, then save'):LT('لم أفهم السعر، اكتبه','prix non compris, saisissez-le','price not understood, type it'))})
+      .catch(function(e){reset();var c=e&&e.status;vh.textContent=c===400||c===403?LT('⚠ مفتاح Gemini غير صحيح. تحقق منه فالإعدادات.','⚠ Clé Gemini invalide. Vérifiez dans Paramètres.','⚠ Gemini key invalid. Check it in Settings.'):c===429||c===503?LT('⚠ Gemini مشغول. عاود من بعد شوية.','⚠ Gemini occupé. Réessayez dans un instant.','⚠ Gemini busy. Try again shortly.'):(e&&/Failed to fetch|NetworkError/i.test(e.message))?LT('⚠ لا يوجد اتصال بالإنترنت.','⚠ Pas de connexion internet.','⚠ No internet connection.'):LT('⚠ ما قدرتش نحول الصوت. عاود ولا اكتب باليد.','⚠ Transcription impossible. Réessayez ou saisissez à la main.','⚠ Could not transcribe. Retry or type by hand.')})};
+    mr.start();mic.textContent=LT('🔴 كنسجل... اضغط مرة أخرى باش توقف','🔴 Enregistrement... touchez pour arrêter','🔴 Recording... tap again to stop');vh.textContent=LT('تكلم: اسم المنتج وثمنه. كيوقف وحدو من بعد 8 ثواني.','Parlez : nom du produit et prix. Arrêt auto après 8 s.','Speak: product name and price. Auto-stops after 8 s.');
+    _mt=setTimeout(function(){try{mr.stop()}catch(e){}},8000)
+  }).catch(function(e){_mr=null;reset();vh.textContent=(e&&(e.name==='NotAllowedError'||e.name==='SecurityError'))?LT('⚠ الميكروفون ممنوع. فChrome: إعدادات الموقع > الميكروفون > سمح، ثم عاود.','⚠ Micro refusé. Chrome : paramètres du site > Micro > autoriser.','⚠ Microphone blocked. Chrome: site settings > Microphone > allow.'):(e&&e.name==='NotFoundError')?LT('⚠ ما لقيتش ميكروفون.','⚠ Aucun micro trouvé.','⚠ No microphone found.'):'⚠ '+(e&&e.message||e)})
+}
+
 </script>
 <style>
 html[dir=ltr] th{text-align:left}

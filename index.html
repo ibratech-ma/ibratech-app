@@ -523,30 +523,48 @@ render();
 })();
 </script>
 <script>
+var VW={'واحد':1,'وحد':1,'جوج':2,'زوج':2,'اثنين':2,'إثنين':2,'تلاتة':3,'ثلاثة':3,'تلاثة':3,'ربعة':4,'أربعة':4,'اربعة':4,'خمسة':5,'ستة':6,'سيتة':6,'سبعة':7,'تمنية':8,'ثمانية':8,'تسعة':9,'عشرة':10,'عشر':10,'حداش':11,'احدعش':11,'طناش':12,'اثناعش':12,'تلتاش':13,'ثلاثةعشر':13,'ربعتاش':14,'خمستاش':15,'ستاش':16,'سبعتاش':17,'تمنتاش':18,'تسعتاش':19,'عشرين':20,'عشرون':20,'تلاتين':30,'ثلاثين':30,'ربعين':40,'أربعين':40,'اربعين':40,'خمسين':50,'ستين':60,'سيتين':60,'سبعين':70,'تمانين':80,'ثمانين':80,'تسعين':90,'un':1,'deux':2,'trois':3,'quatre':4,'cinq':5,'six':6,'sept':7,'huit':8,'neuf':9,'dix':10,'onze':11,'douze':12,'treize':13,'quinze':15,'seize':16,'vingt':20,'trente':30,'quarante':40,'cinquante':50,'soixante':60,'soixante-dix':70,'quatre-vingts':80,'quatre-vingt':80,'quatre-vingt-dix':90,'ten':10,'twenty':20,'thirty':30,'forty':40,'fifty':50,'sixty':60,'seventy':70,'eighty':80,'ninety':90,'one':1,'two':2,'three':3,'four':4,'five':5,'six':6,'seven':7,'eight':8,'nine':9};
+function wordsNum(t){var toks=t.split(/\s+/),tot=0,cur=0,used=[],found=false;toks.forEach(function(w,k){var x=w.replace(/^و(?=[\u0621-\u064A])/,'').toLowerCase();
+if(VW[x]!==undefined){cur+=VW[x];used.push(k);found=true}
+else if(/^(مية|ميا|مائة|مئة|cent|hundred)$/.test(x)){cur=(cur||1)*100;used.push(k);found=true}
+else if(/^(ميتين|مائتين)$/.test(x)){cur+=200;used.push(k);found=true}
+else if(/^(ألف|الف|alf|mille|thousand)$/.test(x)){tot+=(cur||1)*1000;cur=0;used.push(k);found=true}});
+if(!found)return null;return {val:tot+cur,name:toks.filter(function(w,k){return used.indexOf(k)<0}).join(' ')}}
 function parseVoice(text){
   var t=text.replace(/[\u0660-\u0669]/g,function(c){return c.charCodeAt(0)-1632}).replace(/[\u06F0-\u06F9]/g,function(c){return c.charCodeAt(0)-1776});
-  var m=t.match(/\d{1,3}(?:[\s.,]\d{3})+(?:[.,]\d{1,2})?|\d+(?:[.,]\d+)?/g),price="",name=t;
-  if(m){var last=m[m.length-1];name=t.replace(last,"");price=last.replace(/[\s.,](?=\d{3}(\D|$))/g,"").replace(",",".")}
-  name=name.replace(/دراهم|درهم|dirhams?|\bdh\b|\bmad\b/gi," ").replace(/\s+/g," ").trim();
+  var m=t.match(/(?<![A-Za-z\d.,-])(?:\d{1,3}(?:[\s.,]\d{3})+(?:[.,]\d{1,2})?|\d+(?:[.,]\d+)?)(?![A-Za-z\d])/g),price="",name=t;
+  if(m){var last=m[m.length-1],ix=t.lastIndexOf(last);name=t.slice(0,ix)+' '+t.slice(ix+last.length);price=last.replace(/[\s.,](?=\d{3}(\D|$))/g,"").replace(",",".")}
+  else{var w=wordsNum(t);if(w&&w.val>0){price=String(w.val);name=w.name}}
+  name=name.replace(/دراهم|درهم|ريال|dirhams?|\bdh\b|\bmad\b/gi," ").replace(/\s+/g," ").trim();
   return {name:name,price:price};
 }
 var _rec=null;
 function voiceP(){
-  var SR=window.SpeechRecognition||window.webkitSpeechRecognition,l=localStorage.getItem('sx_lang')||'ar',T=function(x){return window.tr?tr(x):x};
+  var SR=window.SpeechRecognition||window.webkitSpeechRecognition,l=localStorage.getItem('sx_lang')||'ar';
   var mic=document.getElementById('mic'),vh=document.getElementById('vh');
-  if(!SR){alert('الميكروفون غير متاح. استعمل Chrome وأعطِ الإذن للميكروفون.');return}
-  if(_rec){_rec.stop();return}
-  var r=new SR();_rec=r;r.lang={ar:'ar-MA',fr:'fr-FR',en:'en-US'}[l];r.interimResults=false;r.maxAlternatives=1;
-  mic.textContent=T('🎤 أستمع... تكلم الآن');
-  r.onresult=function(e){
-    var txt=e.results[0][0].transcript,p=parseVoice(txt);
+  if(!SR){vh.textContent=LT('⚠ هذا المتصفح لا يدعم التعرف على الصوت. استعمل Chrome على Android، أو اكتب الاسم والسعر باليد.','⚠ Ce navigateur ne gère pas la reconnaissance vocale. Utilisez Chrome sur Android, ou saisissez à la main.','⚠ This browser does not support voice recognition. Use Chrome on Android, or type by hand.');return}
+  if(_rec){try{_rec.stop()}catch(e){}return}
+  var langs={ar:['ar-MA','ar-SA','ar'],fr:['fr-FR'],en:['en-US']}[l]||['ar-MA'],li=0,got=false,err=null,last='';
+  function fill(txt){got=true;var p=parseVoice(txt);
     if(p.name)document.getElementById('pn').value=p.name;
     if(p.price)document.getElementById('pp').value=p.price;
-    vh.textContent=T('سمعت:')+' '+txt+' — '+T(p.price?'تحقق من الاسم والسعر ثم اضغط حفظ':'لم أفهم السعر، اكتبه');
-  };
-  r.onerror=function(e){vh.textContent=(e.error==='not-allowed'?T('الميكروفون غير متاح. استعمل Chrome وأعطِ الإذن للميكروفون.'):'\u26a0 '+e.error)};
-  r.onend=function(){_rec=null;mic.textContent=T('🎤 قل اسم المنتج وثمنه')};
-  r.start();
+    vh.textContent=LT('سمعت:','J\'ai entendu :','Heard:')+' '+txt+' — '+(p.price?LT('تحقق من الاسم والسعر ثم اضغط حفظ','vérifiez le nom et le prix puis enregistrez','check name and price, then save'):LT('لم أفهم السعر، اكتبه','prix non compris, saisissez-le','price not understood, type it'))}
+  function msg(e){return e==='not-allowed'||e==='service-not-allowed'?LT('⚠ الميكروفون ممنوع. فChrome: إعدادات الموقع > الميكروفون > سمح لهذا الموقع، ثم عاود.','⚠ Micro refusé. Dans Chrome : paramètres du site > Micro > autoriser, puis réessayez.','⚠ Microphone blocked. In Chrome: site settings > Microphone > allow, then retry.')
+   :e==='audio-capture'?LT('⚠ ما لقيتش ميكروفون فالتيليفون.','⚠ Aucun micro trouvé.','⚠ No microphone found.')
+   :e==='network'?LT('⚠ التعرف على الصوت يحتاج إنترنت. تأكد من الاتصال وعاود.','⚠ La reconnaissance vocale demande internet. Vérifiez la connexion.','⚠ Voice recognition needs internet. Check the connection.')
+   :(e==='no-speech'||!e)?LT('⚠ ما سمعت حتى شي. قرّب التيليفون من فمك وعاود، وتكلم مباشرة بعد ما يبان "كنسمع". ولا اكتب الاسم والسعر باليد.','⚠ Rien entendu. Rapprochez le téléphone et parlez dès que "J\'écoute" apparaît, ou saisissez à la main.','⚠ Nothing heard. Hold the phone closer and speak as soon as "Listening" shows, or type by hand.')
+   :'⚠ '+e}
+  function go(){var r=new SR();_rec=r;r.lang=langs[li];r.interimResults=true;r.maxAlternatives=1;r.continuous=false;err=null;
+    r.onstart=function(){mic.textContent=LT('🎤 أستمع... تكلم الآن','🎤 J\'écoute... parlez','🎤 Listening... speak now');vh.textContent=''};
+    r.onspeechstart=function(){vh.textContent=LT('🔊 كنسمعك...','🔊 Je vous entends...','🔊 Hearing you...')};
+    r.onresult=function(e){var res=e.results[e.results.length-1],txt=res[0].transcript;last=txt;if(!res.isFinal){vh.textContent='… '+txt;return}fill(txt)};
+    r.onerror=function(e){err=e.error};
+    r.onend=function(){_rec=null;mic.textContent=LT('🎤 قل اسم المنتج وثمنه','🎤 Dites le nom et le prix','🎤 Say the product and price');
+      if(err==='language-not-supported'&&li<langs.length-1){li++;go();return}
+      if(!got&&last&&!err){fill(last);return}
+      if(!got&&err!=='aborted')vh.textContent=msg(err)};
+    try{r.start()}catch(ex){_rec=null;vh.textContent='⚠ '+ex.message}}
+  go();
 }
 </script>
 <style>

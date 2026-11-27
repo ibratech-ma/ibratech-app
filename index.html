@@ -245,14 +245,16 @@ var BL_ENDPOINT='https://invalid.invalid/off',BL_TOKEN='removed';
 var bl={items:null,busy:false,msg:'',sup:''};
 S.receipts=S.receipts||[];
 function blNorm(x){return String(x||'').toLowerCase().replace(/[^a-z0-9\u0600-\u06FF]+/g,' ').trim()}
-function blMatch(n){var a=blNorm(n);if(!a)return '';var best='',sc=0,aw=a.split(' ');S.products.forEach(function(p){var b=blNorm(p.name);if(!b)return;var s=0;if(a===b)s=100;else{var bw=b.split(' ');var c=aw.filter(function(w){return w.length>1&&bw.indexOf(w)>-1}).length;s=c/Math.max(aw.length,bw.length)*10}if(s>sc){sc=s;best=p.id}});return sc>=6?best:''}
+function blNear(n){var a=blNorm(n);if(!a)return '';var best='',sc=0,aw=a.split(' ');S.products.forEach(function(p){var b=blNorm(p.name);if(!b)return;var s=0;if(a===b)s=100;else{var bw=b.split(' ');var c=aw.filter(function(w){return w.length>1&&bw.indexOf(w)>-1}).length;s=c/Math.max(aw.length,bw.length)*10}if(s>sc){sc=s;best=p.id}});return sc>=6?best:''}
+function blMatch(n){var a=blNorm(n);if(!a)return '';var p=S.products.find(function(q){return blNorm(q.name)===a});return p?p.id:''}
+function blPend(it,i){var a=blNorm(it.name);if(!a||it.pid||it.ok||blMatch(it.name))return '';var nid=blNear(it.name),np=nid&&S.products.find(function(q){return q.id===nid});return '<div style="background:#fde8e8;border:2px solid #d00;border-radius:8px;padding:8px;margin:6px 0;font-size:13px">⏳ <b>في الانتظار:</b> ⚠ هذه السلعة ليست بنفس الاسم تماماً لأي منتج في المخزون، ولن تُضاف حتى تؤكد أنت.'+(np?'<br>أقرب منتج: <b>'+esc(np.name)+'</b>':'')+'<div class="row" style="margin-top:6px"><button class="btn s" onclick="bl.items['+i+'].ok=1;render()">➕ أضفها كمنتج جديد في المخزون</button>'+(np?'<button class="btn k s" onclick="bl.items['+i+'].pid=\''+np.id+'\';render()">هي نفس '+esc(np.name)+': اربطها به</button>':'')+'</div></div>'}
 function recv(){
 var h=(localStorage.getItem('eh_gk')?'':aiSet())+'<div class="card"><h2>استلام سلعة من بون التوصيل</h2><small>صوّر بون مول السلعة، التطبيق يقرأ السلع والكميات، تراجع، ثم تُضاف للمخزون.</small>';
 h+='<div style="margin:10px 0"><input id="blf" type="file" accept="image/*" capture="environment" style="display:none" onchange="blRead(this)"><input id="blg" type="file" accept="image/*" style="display:none" onchange="blRead(this)"><div class="row"><button class="btn k" onclick="document.getElementById(\'blf\').click()">📷 صوّر البون</button><button class="btn k" onclick="document.getElementById(\'blg\').click()">🖼️ اختر صورة من المعرض</button></div></div>';
 h+='<small id="blm">'+esc(bl.msg)+'</small>';if(!bl.items)h+='<div class="row" style="margin-top:8px"><button class="btn g" onclick="bl.items=[{name:\'\',qty:1,cost:null,total:null,pid:\'\'}];bl.msg=\'\';render()">✍️ إدخال يدوي (بدون صورة)</button></div>';
 if(bl.items){
 h+='<div class="row" style="margin-top:8px"><div><label>المورد (اختياري)</label><input id="bls" value="'+esc(bl.sup)+'" oninput="bl.sup=this.value"></div></div>';
-h+=bl.items.map(function(it,i){return '<div class="card" style="margin:8px 0;padding:10px"><label>السلعة في البون</label><input list="pdlist" autocomplete="off" placeholder="اسم السلعة / Nom" value="'+esc(it.name)+'" oninput="bl.items['+i+'].name=this.value"><div class="row"><div><label>الكمية</label><input type="number" value="'+it.qty+'" oninput="bl.items['+i+'].qty=+this.value"></div><div><label>سعر الشراء</label><input type="number" value="'+(it.cost??'')+'" oninput="bl.items['+i+'].cost=this.value===\'\'?null:+this.value"></div></div>'+blWarn(it,i)+'<label>تُضاف إلى</label><select onchange="bl.items['+i+'].pid=this.value"><option value="">+ منتج جديد</option>'+S.products.map(function(p){return '<option value="'+p.id+'"'+(p.id===it.pid?' selected':'')+'>'+esc(p.name)+' ('+p.stock+')</option>'}).join('')+'</select><button class="btn g s" style="margin-top:8px" onclick="bl.items.splice('+i+',1);render()">حذف</button></div>'}).join('')||'<small>لا توجد سلع.</small>';
+h+=bl.items.map(function(it,i){return '<div class="card" style="margin:8px 0;padding:10px"><label>السلعة في البون</label><input list="pdlist" autocomplete="off" placeholder="اسم السلعة / Nom" value="'+esc(it.name)+'" oninput="bl.items['+i+'].name=this.value"><div class="row"><div><label>الكمية</label><input type="number" value="'+it.qty+'" oninput="bl.items['+i+'].qty=+this.value"></div><div><label>سعر الشراء</label><input type="number" value="'+(it.cost??'')+'" oninput="bl.items['+i+'].cost=this.value===\'\'?null:+this.value"></div></div>'+blWarn(it,i)+blPend(it,i)+'<label>تُضاف إلى</label><select onchange="bl.items['+i+'].pid=this.value"><option value="">'+(it.ok?'+ منتج جديد (مؤكد)':'— غير محدد —')+'</option>'+S.products.map(function(p){return '<option value="'+p.id+'"'+(p.id===it.pid?' selected':'')+'>'+esc(p.name)+' ('+p.stock+')</option>'}).join('')+'</select><button class="btn g s" style="margin-top:8px" onclick="bl.items.splice('+i+',1);render()">حذف</button></div>'}).join('')||'<small>لا توجد سلع.</small>';
 h+='<datalist id="pdlist">'+S.products.map(function(p){return '<option value="'+esc(p.name)+'">'}).join('')+'</datalist><div class="row" style="margin-top:8px"><button class="btn g" onclick="bl.items.push({name:\'\',qty:1,cost:null,total:null,pid:\'\'});render()">+ سلعة</button></div><div class="row" style="margin-top:8px"><button class="btn" onclick="blConfirm()">✔ تأكيد وإضافة للمخزون</button><button class="btn g" onclick="bl.items=null;bl.msg=\'\';render()">إلغاء</button></div>'}
 h+='</div>';
 var R=S.receipts.slice().reverse();
@@ -282,12 +284,14 @@ var prompt='You read a photo of a supplier delivery note or invoice (printed or 
 return fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent',{method:'POST',signal:ac.signal,headers:{'content-type':'application/json','x-goog-api-key':key},body:JSON.stringify({contents:[{parts:[{text:prompt},{inline_data:{mime_type:'image/jpeg',data:b64}}]}],generationConfig:{responseMimeType:'application/json',temperature:0}})}).then(function(r){clearTimeout(tm);if(r.ok)return r.json();var m={400:'المفتاح غير صحيح أو الطلب مرفوض. تحقق من المفتاح فالإعدادات',403:'المفتاح غير مقبول. تحقق منه فالإعدادات',404:'النموذج غير موجود. غيّر اسم النموذج فالإعدادات',429:'بزاف د الطلبات (الحد المجاني). تسنى دقيقة وعاود',503:'الذكاء الاصطناعي مشغول، عاود من بعد شوية'};throw new Error(m[r.status]||('خطأ '+r.status))}).then(function(j){var t=((((j.candidates||[])[0]||{}).content||{}).parts||[]).map(function(p){return p.text||''}).join('');t=t.replace(/^```json|```$/g,'').trim();try{return JSON.parse(t)}catch(e){throw new Error('ما قدرتش نقرا البون، صوّر بوضوح وعاود')}}).catch(function(e){clearTimeout(tm);if(e&&e.name==='AbortError')throw new Error('انتهى الوقت، عاود');if(e&&e.message&&/Failed to fetch|NetworkError/i.test(e.message))throw new Error('لا يوجد اتصال بالإنترنت');throw e})}
 function aiSet(){var k=localStorage.getItem('eh_gk')||'',m=localStorage.getItem('eh_gm');if(!m||/hydrogen/i.test(m))m='gemini-flash-latest';return '<div class="card"><h2>⚙️ قراءة البون بالذكاء الاصطناعي (Gemini)</h2><small>'+(k?'✔ المفتاح مسجل على هذا الجهاز':'⚠ لا يوجد مفتاح بعد. بدونه لا تعمل قراءة الصورة.')+'</small><label>مفتاح Gemini (API key)</label><input id="gk" type="password" autocomplete="off" placeholder="'+(k?'•••••••• (مسجل)':'AIza...')+'" dir="ltr"><label>اسم النموذج</label><input id="gm" value="'+m+'" dir="ltr"><div class="row" style="margin-top:8px"><button class="btn k" onclick="aiSave()">حفظ</button><button class="btn g" onclick="localStorage.removeItem(\'eh_gk\');render()">حذف المفتاح</button></div><small>المفتاح يبقى فقط فهاد الجهاز، ولا يدخل فالنسخة الاحتياطية. كل جهاز (تيليفون/PC) يحتاج يدخل المفتاح مرة وحدة.</small></div>'}
 function aiSave(){var k=(document.getElementById('gk').value||'').trim(),m=(document.getElementById('gm').value||'').trim();if(k)localStorage.setItem('eh_gk',k);if(m)localStorage.setItem('eh_gm',m);render()}
-function blConfirm(){var L=bl.items.filter(function(x){return x.name.trim()&&x.qty>0});if(!L.length)return alert('لا توجد سلع صالحة');
-if(!confirm('إضافة '+L.length+' سلعة للمخزون؟'))return;
-var lines=[];L.forEach(function(x){var p=x.pid&&S.products.find(function(q){return q.id===x.pid});if(!p){var nn=blNorm(x.name);p=S.products.find(function(q){return blNorm(q.name)===nn})}
+function blConfirm(){var all=bl.items.filter(function(x){return x.name.trim()&&x.qty>0});if(!all.length)return alert('لا توجد سلع صالحة');
+var L=[],P=[];all.forEach(function(x){var p=x.pid&&S.products.find(function(q){return q.id===x.pid});if(!p){var id=blMatch(x.name);if(id){x.pid=id;p=1}}if(p||x.ok)L.push(x);else P.push(x)});
+if(!L.length){bl.items=P;bl.msg='⚠ كل السلع في الانتظار. أكد كل سلعة بنفسك (أضفها كمنتج جديد أو اربطها بمنتج).';render();return}
+if(!confirm('إضافة '+L.length+' سلعة للمخزون؟'+(P.length?'\n'+P.length+' سلعة تبقى في الانتظار ولن تُضاف.':'')))return;
+var lines=[];L.forEach(function(x){var p=x.pid&&S.products.find(function(q){return q.id===x.pid});
 if(p){p.stock+=x.qty;if(x.cost!=null)p.cost=x.cost}else{p={id:uid(),name:x.name.trim(),price:0,cost:x.cost||0,stock:x.qty,min:2};S.products.push(p)}
 lines.push({pid:p.id,name:p.name,qty:x.qty,cost:x.cost})});
-S.receipts.push({id:uid(),date:today(),sup:bl.sup,lines:lines});save();bl={items:null,busy:false,msg:'✔ تمت الإضافة للمخزون ('+lines.length+' سلعة)',sup:''};render()}
+S.receipts.push({id:uid(),date:today(),sup:bl.sup,lines:lines});save();bl={items:P.length?P:null,busy:false,msg:'✔ تمت الإضافة للمخزون ('+lines.length+' سلعة)'+(P.length?'. بقيت '+P.length+' سلعة في الانتظار: أكدها بنفسك.':''),sup:P.length?bl.sup:''};render()}
 </script>
 <script>
 (function(){
@@ -663,5 +667,39 @@ var ob=window.backup;window.backup=function(){return ob()+lockCard()};
 function init(){if(localStorage.getItem(KP)){if(!sessionStorage.getItem('eh_ok'))show('unlock',0)}else if(!localStorage.getItem(KN))show('setup',0)}
 if(document.body)init();else document.addEventListener('DOMContentLoaded',init)
 })();
-</script></body></html>
+</script><script>
+(function(){
+var KB='ibratech_bk';
+function cfg(){var c={};try{c=JSON.parse(localStorage.getItem(KB)||'{}')}catch(e){}c.time=c.time||'19:00';if(c.on===undefined)c.on=true;c.saved=c.saved||[];return c}
+function wr(c){localStorage.setItem(KB,JSON.stringify(c))}
+function ld(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
+function hm(){var d=new Date();return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)}
+function b64b(u){var b=atob(u),a=new Uint8Array(b.length);for(var i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a}
+function mkPdf(cv){var jp=b64b(cv.toDataURL('image/jpeg',0.92).split(',')[1]),pw=226.77,ph=Math.round(pw*cv.height/cv.width*100)/100,enc=new TextEncoder(),parts=[],off=[],len=0;
+function put(x){var u=typeof x==='string'?enc.encode(x):x;parts.push(u);len+=u.length}
+function obj(n,x){off[n]=len;put(n+' 0 obj\n');put(x);put('\nendobj\n')}
+put('%PDF-1.4\n');obj(1,'<</Type/Catalog/Pages 2 0 R>>');obj(2,'<</Type/Pages/Kids[3 0 R]/Count 1>>');
+obj(3,'<</Type/Page/Parent 2 0 R/MediaBox[0 0 '+pw+' '+ph+']/Resources<</XObject<</I 5 0 R>>>>/Contents 4 0 R>>');
+var cs='q '+pw+' 0 0 '+ph+' 0 0 cm /I Do Q';obj(4,'<</Length '+cs.length+'>>\nstream\n'+cs+'\nendstream');
+off[5]=len;put('5 0 obj\n<</Type/XObject/Subtype/Image/Width '+cv.width+'/Height '+cv.height+'/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length '+jp.length+'>>\nstream\n');put(jp);put('\nendstream\nendobj\n');
+var xr=len;var t='xref\n0 6\n0000000000 65535 f \n';for(var i=1;i<=5;i++)t+=('0000000000'+off[i]).slice(-10)+' 00000 n \n';
+put(t+'trailer\n<</Size 6/Root 1 0 R>>\nstartxref\n'+xr+'\n%%EOF');return new Blob(parts,{type:'application/pdf'})}
+function dl(blob,name){var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){a.remove();URL.revokeObjectURL(a.href)},4000)}
+function docName(d){var fr=d.type==='devis'?'DEVIS':d.type==='bon'?'BON':'FACTURE';return 'IBRATECH-'+fr+'-'+d.no+'-'+d.date+'.pdf'}
+window.bkRun=function(manual){var c=cfg(),L=(S.docs||[]).filter(function(d){return c.saved.indexOf(d.id)<0}),n=0,jsonToo=!!c.json;
+c.lastDay=ld();c.lastTs=new Date().toLocaleString('fr-FR');c.lastN=L.length;c.lastJson=jsonToo;
+L.forEach(function(d){c.saved.push(d.id)});wr(c);
+var q=L.slice();function nx(){var d=q.shift();if(!d){if(jsonToo)setTimeout(function(){exp()},500);if(window.tab==='backup'||document.getElementById('bkst'))try{render()}catch(e){}return}
+try{dl(mkPdf(tkCanvas(d)),docName(d))}catch(e){}setTimeout(nx,800)}
+nx();if(manual&&!L.length&&!jsonToo)alert('لا توجد وثائق جديدة منذ آخر نسخة')};
+window.bkTick=function(){try{var c=cfg();if(!c.on||!window.S||!S.docs)return;if(c.lastDay!==ld()&&hm()>=c.time)bkRun(false)}catch(e){}};
+window.bkSet=function(){var c=cfg(),t=document.getElementById('bkt').value;if(/^\d\d:\d\d$/.test(t))c.time=t;c.on=document.getElementById('bko').checked;c.json=document.getElementById('bkj').checked;wr(c);render()};
+window.bkCard=function(){var c=cfg(),pend=(S.docs||[]).filter(function(d){return c.saved.indexOf(d.id)<0}).length;
+return '<div class="card" id="bkst"><h2>💾 نسخة PDF تلقائية يومية (على التيليفون)</h2><small>كل بون/فاتورة/عرض يُحفظ في ملف PDF خاص به، في مجلد التنزيلات (Downloads) فنفس التيليفون. بدون سحابة.</small><div class="row" style="margin-top:8px"><div><label>الوقت اليومي</label><input id="bkt" type="time" value="'+c.time+'" dir="ltr"></div></div><label style="display:block;margin-top:6px"><input id="bko" type="checkbox" '+(c.on?'checked':'')+'> تفعيل النسخة التلقائية</label><label style="display:block;margin-top:6px"><input id="bkj" type="checkbox" '+(c.json?'checked':'')+'> احفظ معها ملف بيانات للاسترجاع (JSON)</label><div class="row" style="margin-top:8px"><button class="btn k" onclick="bkSet()">حفظ</button><button class="btn" onclick="bkRun(true)">احفظ الآن</button></div><p style="margin-top:8px"><b>آخر نسخة:</b> '+(c.lastTs?c.lastTs+' ('+c.lastN+' ملف PDF'+(c.lastJson?' + JSON':'')+')':'لم تتم بعد')+'<br><b>وثائق لم تُحفظ بعد:</b> '+pend+'</p><div style="background:#fff3cd;border-radius:6px;padding:8px;font-size:13px">⚠ التطبيق لا يشتغل وهو مغلق. النسخة تتم أول مرة تفتح فيها التطبيق بعد الوقت المحدد كل يوم. إذا لم تفتح التطبيق ذلك اليوم لا تتم نسخة، وتتم أول ما تفتحه (تشمل كل ما لم يُحفظ). المتصفح قد يسأل مرة وحدة: السماح بتنزيل عدة ملفات، اقبل. ملفات PDF للقراءة والطباعة فقط وليست للاسترجاع، لذلك فعّل خيار JSON إذا بغيت تسترجع البيانات.</div></div>'};
+var ob2=window.backup;window.backup=function(){return bkCard()+ob2()};
+var oh=window.home;if(oh)window.home=function(){var c=cfg();return oh()+'<div class="card"><small>💾 آخر نسخة PDF: '+(c.lastTs||'لم تتم بعد')+'</small></div>'};
+setTimeout(bkTick,1500);setInterval(bkTick,60000);document.addEventListener('visibilitychange',function(){if(!document.hidden)bkTick()});
+})();
+</script>
+</body></html>
 <!-- build 2 -->

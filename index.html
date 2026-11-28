@@ -22,7 +22,7 @@ label{font-size:13px;color:#555;display:block;margin:6px 0 2px}
 table{width:100%;border-collapse:collapse}th{background:var(--dark);color:#fff;padding:8px;font-size:13px;text-align:right}
 td{padding:8px;border-bottom:1px solid var(--line);font-size:14px;vertical-align:middle}
 .tw{overflow-x:auto}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}.row>*{flex:1;min-width:130px}.row>.btn{flex:0 0 auto}
-.tag{padding:2px 8px;border-radius:99px;font-size:12px;background:#eee}.tag.r{background:#fde3e7;color:var(--red)}.tag.d{background:#222;color:#fff}
+.tag{padding:2px 8px;border-radius:99px;font-size:12px;background:#eee}.tag.r{background:#fde3e7;color:var(--red)}.tag.d{background:#dff5e3;color:#14702d}
 .low{color:var(--red);font-weight:700}
 .sheet{background:#fff;max-width:760px;margin:0 auto;padding:28px;border:1px solid #ddd}
 .sheet .top{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px solid var(--red);padding-bottom:10px}
@@ -77,7 +77,7 @@ const fmt=n=>(Math.round(n*100)/100).toLocaleString('en-US',{maximumFractionDigi
 const today=()=>new Date().toISOString().slice(0,10);
 const dfmt=d=>d.split('-').reverse().join('/');
 window.HIDE_TABS=[];let tab='home',view=null,draft=null,edit=null;
-const tabs=[['home','الملخص'],['products','المنتجات والمخزون'],['clients','الزبائن'],['docs','عروض الثمن والفواتير'],['recv','استلام سلعة'],['stats','إحصائيات'],['backup','نسخة احتياطية'],['settings','⚙ الإعدادات']];
+const tabs=[['home','الملخص'],['products','المنتجات والمخزون'],['clients','الزبائن'],['docs','عروض الثمن والفواتير'],['recv','استلام سلعة'],['stats','إحصائيات'],['credit','الكريدي'],['backup','نسخة احتياطية'],['settings','⚙ الإعدادات']];
 window.ivType=localStorage.getItem('sx_ivt')||'facture';
 const isSale=d=>d.type==='facture'||d.type==='bon';
 function totals(d){const ht=d.lines.reduce((a,l)=>a+l.qty*l.price,0);const tva=d.type==='bon'?0:ht*(d.tva/100);return{ht,tva,ttc:ht+tva}}
@@ -94,7 +94,7 @@ if(r)parts.push(b(r));return parts.join(' و')}
 function render(){
 if(window.HIDE_TABS.indexOf(tab)>=0)tab='home';$('#nav').innerHTML=tabs.filter(t=>window.HIDE_TABS.indexOf(t[0])<0).map(([k,v])=>`<button class="${tab===k?'on':''}" onclick="go('${k}')">${v}</button>`).join('');
 const a=$('#app');
-if(tab==='home')a.innerHTML=home();else if(tab==='products')a.innerHTML=products();else if(tab==='clients')a.innerHTML=clients();else if(tab==='recv')a.innerHTML=recv();else if(tab==='stats')a.innerHTML=stats();else if(tab==='docs')a.innerHTML=view?sheet(S.docs.find(d=>d.id===view)):draft?form():docs();else if(tab==='settings')a.innerHTML=settings();else a.innerHTML=backup();
+if(tab==='home')a.innerHTML=home();else if(tab==='products')a.innerHTML=products();else if(tab==='clients')a.innerHTML=clients();else if(tab==='recv')a.innerHTML=recv();else if(tab==='stats')a.innerHTML=stats();else if(tab==='credit')a.innerHTML=creditTab();else if(tab==='docs')a.innerHTML=view?sheet(S.docs.find(d=>d.id===view)):draft?form():docs();else if(tab==='settings')a.innerHTML=settings();else a.innerHTML=backup();
 }
 const selP=new Set();
 function selList(){return tab==='products'?S.products:tab==='clients'?S.clients:tab==='docs'?S.docs:tab==='recv'?(S.receipts||[]):[]}
@@ -197,11 +197,11 @@ ${selHint()}<div class="card tw"><table><tr><th>النوع</th><th>الرقم</t
 ${L.map(d=>{const c=S.clients.find(x=>x.id===d.client);return `<tr class="srow${selP.has(d.id)?' sel':''}" data-id="${d.id}"><td>${d.type==='devis'?'عرض ثمن':d.type==='bon'?'بون':'فاتورة'}</td><td>${d.no}</td><td>${dfmt(d.date)}</td><td>${esc(c?.name||'-')}</td><td style="white-space:nowrap">${fm2(totals(d).ttc)}</td>
 <td>${isSale(d)?(d.paid?'<span class="tag d">مدفوعة</span>':'<span class="tag r">غير مدفوعة</span>'):(d.converted?'<span class="tag d">حُوّل لفاتورة</span>':'<span class="tag">مفتوح</span>')}</td>
 <td><button class="btn s" onclick="view='${d.id}';render()">عرض / PDF</button> <button class="btn k s" onclick="editDoc('${d.id}')">${LT('تعديل','Modifier','Edit')}</button> ${d.type==='devis'&&!d.converted?`<button class="btn k s" onclick="toInv('${d.id}')">إلى فاتورة</button>`:''}${isSale(d)?`<button class="btn g s" onclick="pay('${d.id}')">${d.paid?'إلغاء الدفع':'تم الدفع'}</button>`:''} <button class="btn g s" onclick="del('docs','${d.id}')">حذف</button></td></tr>`}).join('')||'<tr><td colspan=7>لا توجد وثائق.</td></tr>'}</table></div>${selBar()}`}
-function newDoc(t){draft={id:uid(),type:t,date:today(),client:'',tva:20,lines:[{name:'',qty:1,price:0}],note:'',paid:false};render()}
+function newDoc(t){draft={id:uid(),type:t,date:today(),client:'',tva:20,lines:[{name:'',qty:1,price:0}],note:'',paid:t!=='devis'};render()}
 function form(){const d=draft;const T=totals(d);
 return `<div class="card"><h2>${d.isEdit?LT('تعديل','Modifier','Edit')+' N° '+d.no+' ('+(d.type==='devis'?'DEVIS':d.type==='bon'?'BON':'FACTURE')+')':(d.type==='devis'?'عرض ثمن جديد':d.type==='bon'?'بون جديد':'فاتورة جديدة')}</h2><div class="row"><div><label>النوع</label><select onchange="setDT(this.value)"><option value="facture" ${d.type==='facture'?'selected':''}>فاتورة</option><option value="bon" ${d.type==='bon'?'selected':''}>بون</option><option value="devis" ${d.type==='devis'?'selected':''}>عرض ثمن</option></select></div><div><label>التاريخ</label><div class="dtw"><span class="dtl" dir="ltr">${dfmt(d.date)}</span><input type="date" value="${d.date}" onchange="draft.date=this.value;this.previousElementSibling.textContent=dfmt(this.value)"></div></div>
 <div><label>الزبون</label><input list="cllist" placeholder="اسم الزبون / Nom du client" autocomplete="off" value="${esc(d.cname||((S.clients.find(c=>c.id===d.client)||{}).name)||'')}" oninput="draft.cname=this.value;draft.client=''"><datalist id="cllist">${S.clients.map(c=>`<option value="${esc(c.name)}">`).join('')}</datalist></div>
-${d.type==='bon'?'':`<div><label>TVA %</label><select onchange="draft.tva=+this.value;render()">${[20,14,10,7,0].map(v=>`<option ${d.tva===v?'selected':''}>${v}</option>`).join('')}</select></div>`}</div>
+${d.type==='bon'?'':`<div><label>TVA %</label><select onchange="draft.tva=+this.value;render()">${[20,14,10,7,0].map(v=>`<option ${d.tva===v?'selected':''}>${v}</option>`).join('')}</select></div>`}${d.type==='devis'?'':`<div><label>${LT('الدفع','Paiement','Payment')}</label><select onchange="draft.paid=this.value==='1'"><option value="1" ${d.paid?'selected':''}>${LT('✔ خالص (نقداً)','✔ Payé (comptant)','✔ Paid (cash)')}</option><option value="0" ${d.paid?'':'selected'}>${LT('كريدي (غير خالص)','Crédit (non payé)','Credit (unpaid)')}</option></select></div>`}</div>
 <datalist id="pdl">${S.products.map(p=>`<option value="${esc(p.name)}">`).join('')}</datalist><div class="row"><div><label>أو أضف من المنتجات المسجلة</label><select id="addp"><option value="">-- منتج --</option>${S.products.map(p=>`<option value="${p.id}">${esc(p.name)} (${p.stock})</option>`).join('')}</select></div><button class="btn g" onclick="addL()">إضافة</button></div>
 <div class="tw"><table class="dl"><tr><th>البيان</th><th>العدد</th><th>الثمن</th><th>المجموع</th><th></th></tr>
 ${d.lines.map((l,i)=>`<tr><td><input list="pdl" autocomplete="off" placeholder="اكتب اسم أي سلعة / Article libre" value="${esc(l.name)}" onchange="draft.lines[${i}].name=this.value;var q=S.products.find(x=>(x.name||'').trim().toLowerCase()===this.value.trim().toLowerCase());if(q&&!l.pid&&!(+draft.lines[${i}].price)){draft.lines[${i}].price=q.price;render()}">${ivWarn(l,i)}</td><td><small class="ll">العدد</small><input type="number" placeholder="العدد" value="${l.qty}" onchange="draft.lines[${i}].qty=+this.value;render()"></td>
@@ -210,7 +210,7 @@ ${d.lines.map((l,i)=>`<tr><td><input list="pdl" autocomplete="off" placeholder="
 <div class="tot">${d.type==='bon'?'':`<div><span>HT</span><span>${fmt(T.ht)}</span></div><div><span>TVA</span><span>${fmt(T.tva)}</span></div>`}<div class="t"><span>${d.type==='bon'?'المجموع':'TTC'}</span><span>${fmt(T.ttc)} د.م</span></div></div>
 <label>ملاحظة</label><textarea onchange="draft.note=this.value">${esc(d.note)}</textarea>
 <div class="row" style="margin-top:10px"><button class="btn" onclick="saveDoc()">حفظ</button><button class="btn g" onclick="go('docs')">إلغاء</button></div></div>`}
-function setDT(t){if(draft.isEdit){render();return}draft.type=t;draft.tva=t==='bon'?0:(draft.tva||20);render()}
+function setDT(t){if(draft.isEdit){render();return}var was=draft.type;draft.type=t;draft.tva=t==='bon'?0:(draft.tva||20);if(t==='devis')draft.paid=false;else if(was==='devis')draft.paid=true;render()}
 function addFree(){draft.lines.push({name:'',qty:1,price:0});render();setTimeout(function(){var r=document.querySelectorAll('.dl tr:not(:first-child) td:first-child input');var e=r[r.length-1];if(e){e.focus();try{e.scrollIntoView({block:'center'})}catch(x){}}},60)}
 function addL(){const p=S.products.find(x=>x.id===$('#addp').value);if(p){draft.lines.push({pid:p.id,name:p.name,qty:1,price:p.price});render()}}
 function applyStock(d,sign){d.lines.forEach(l=>{const p=S.products.find(x=>x.id===l.pid);if(p)p.stock-=sign*l.qty})}
@@ -229,11 +229,34 @@ return `<div class="row noprint"></div><div class="card noprint"><h2>🖨️ ا�
 <p>${d.type==='bon'?'أوقفت هذا البون':'أوقفت هذه '+(d.type==='devis'?'العرض':'الفاتورة')} عند مبلغ: <b>${words(T.ttc)} درهماً</b></p>${d.note?`<p>${esc(d.note)}</p>`:''}
 <div id="qrbox" class="qrb"></div>
 <div class="sig"><span>الختم والتوقيع</span><span>${d.type==='devis'?'صالح 30 يوماً':''}</span></div></div>`}
-function backup(){return `<div class="card"><h2>نسخة احتياطية</h2><p>البيانات محفوظة في متصفح هذا الجهاز فقط. احفظ نسخة بانتظام.</p>
-<div class="row"><button class="btn" onclick="exp()">تصدير النسخة</button></div><label>استيراد نسخة (نص JSON)</label><textarea id="bk" rows="6"></textarea>
-<div class="row" style="margin-top:8px"><button class="btn k" onclick="imp()">استيراد</button></div></div>`}
-function exp(){const b=new Blob([JSON.stringify(S)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='ibratech-backup-'+today()+'.json';a.click()}
-function imp(){try{const x=JSON.parse($('#bk').value);if(!x.products||!x.docs)throw 0;if(confirm('سيتم استبدال البيانات الحالية. متابعة؟')){S=x;save();go('home')}}catch(e){alert('نص غير صالح')}}
+function backup(){return '<div class="card"><h2>'+LT('نسخة احتياطية','Sauvegarde','Backup')+'</h2><p>'+LT('البيانات محفوظة في متصفح هذا الجهاز فقط. احفظ نسخة بانتظام.','Les données sont enregistrées uniquement dans le navigateur de cet appareil. Faites une sauvegarde régulièrement.','Data is stored only in this device browser. Save a backup regularly.')+'</p>'
++'<div class="row"><button class="btn" onclick="exp()">'+LT('تصدير النسخة','Exporter la sauvegarde','Export backup')+'</button></div>'
++'<small style="display:block;margin-top:6px;color:#555">'+LT('الملف يُحفظ في مجلد التنزيلات. يمكنك إرساله لنفسك عبر واتساب لنقله من التيليفون إلى الكمبيوتر.','Le fichier est enregistré dans Téléchargements. Envoyez-le-vous par WhatsApp pour le passer du téléphone au PC.','The file is saved in Downloads. Send it to yourself on WhatsApp to move it from phone to PC.')+'</small>'
++'<hr style="border:0;border-top:1px solid #ddd;margin:14px 0">'
++'<label>'+LT('استرجاع نسخة من ملف','Restaurer depuis un fichier','Restore from a file')+'</label>'
++'<div class="row"><button class="btn k" onclick="document.getElementById(\'bkf\').click()">'+LT('📂 اختر ملف النسخة من الجهاز','📂 Choisir le fichier de sauvegarde','📂 Choose backup file from device')+'</button></div>'
++'<input type="file" id="bkf" accept=".json,application/json,text/plain" style="display:none" onchange="impFile(this)">'
++'<div id="bkmsg" style="margin-top:8px;font-weight:700"></div>'
++'<details style="margin-top:12px"><summary>'+LT('أو الصق النص (JSON)','Ou coller le texte (JSON)','Or paste the text (JSON)')+'</summary><textarea id="bk" rows="6"></textarea>'
++'<div class="row" style="margin-top:8px"><button class="btn k" onclick="imp()">'+LT('استيراد','Importer','Import')+'</button></div></details></div>'}
+
+function creditTab(){var by={},tot=0;S.docs.forEach(function(d){if(!isSale(d)||d.paid)return;var k=d.client||'';(by[k]=by[k]||[]).push(d)});
+var ks=Object.keys(by).map(function(k){var c=S.clients.find(function(x){return x.id===k}),sum=by[k].reduce(function(a,d){return a+totals(d).ttc},0);tot+=sum;return {k:k,name:c?c.name:LT('بدون اسم','Sans nom','No name'),docs:by[k],sum:sum}}).sort(function(a,b){return b.sum-a.sum});
+var h='<div class="card"><h2>'+LT('الكريدي (غير الخالص)','Crédit (impayés)','Credit (unpaid)')+'</h2>';
+if(!ks.length)return h+'<p>'+LT('لا يوجد كريدي. كل شيء خالص ✔','Aucun crédit. Tout est payé ✔','No credit. Everything is paid ✔')+'</p></div>';
+h+='<div class="tot"><div class="t"><span>'+LT('المجموع الكلي','Total général','Grand total')+'</span><span>'+fm2(tot)+' '+LT('د.م','MAD','MAD')+'</span></div></div></div>';
+ks.forEach(function(g){h+='<div class="card"><div class="row" style="justify-content:space-between;align-items:center"><h3 style="margin:0">'+esc(g.name)+'</h3><b>'+fm2(g.sum)+' MAD</b></div><div class="tw"><table>'+g.docs.map(function(d){return '<tr><td>'+(d.type==='bon'?'BON':'FACTURE')+' N° '+d.no+'</td><td>'+dfmt(d.date)+'</td><td style="white-space:nowrap">'+fm2(totals(d).ttc)+'</td><td><button class="btn s" onclick="view=\''+d.id+'\';tab=\'docs\';render()">'+LT('عرض','Voir','View')+'</button> <button class="btn g s" onclick="pay(\''+d.id+'\')">'+LT('تم الدفع','Marquer payée','Mark paid')+'</button></td></tr>'}).join('')+'</table></div>'+(g.docs.length>1?'<div class="row" style="margin-top:8px"><button class="btn k s" onclick="payAll(\''+g.k+'\')">'+LT('تم دفع الكل','Tout marquer payé','Mark all paid')+'</button></div>':'')+'</div>'});
+return h}
+function payAll(k){var L=S.docs.filter(function(d){return isSale(d)&&!d.paid&&(d.client||'')===k});if(!L.length||!confirm(LT('تأكيد: كل وثائق هذا الزبون خالصة؟','Confirmer : toutes les pièces de ce client sont payées ?','Confirm: all of this customer\'s documents are paid?')+' ('+L.length+')'))return;L.forEach(function(d){d.paid=true});save();render()}
+function bkMsg(t,ok){var m=document.getElementById('bkmsg');if(m){m.style.color=ok?'#1a7f37':'#c62828';m.textContent=t}}
+function exp(){try{const b=new Blob([JSON.stringify(S)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='ibratech-backup-'+today()+'.json';document.body.appendChild(a);a.click();setTimeout(function(){a.remove()},500);bkMsg(LT('✔ تم حفظ النسخة في مجلد التنزيلات','✔ Sauvegarde enregistrée dans Téléchargements','✔ Backup saved to Downloads'),1)}catch(e){bkMsg(LT('✖ تعذر حفظ النسخة','✖ Impossible d\'enregistrer la sauvegarde','✖ Could not save the backup'),0)}}
+function bkApply(txt){var x;try{x=JSON.parse(txt)}catch(e){x=null}
+if(!x||!Array.isArray(x.products)||!Array.isArray(x.docs)){bkMsg(LT('✖ هذا الملف ليس نسخة صالحة من التطبيق. لم يتغير شيء.','✖ Ce fichier n\'est pas une sauvegarde valide. Rien n\'a été modifié.','✖ This file is not a valid backup. Nothing was changed.'),0);return}
+x.clients=x.clients||[];x.seq=x.seq||{};
+if(!confirm(LT('سيتم استبدال كل البيانات الحالية بهذه النسخة','Toutes les données actuelles seront remplacées par cette sauvegarde','All current data will be replaced by this backup')+'\n('+x.docs.length+' '+LT('وثيقة','documents','documents')+', '+x.products.length+' '+LT('منتج','produits','products')+', '+x.clients.length+' '+LT('زبون','clients','clients')+')\n'+LT('متابعة؟','Continuer ?','Continue?'))){bkMsg(LT('تم الإلغاء. لم يتغير شيء.','Annulé. Rien n\'a été modifié.','Cancelled. Nothing was changed.'),0);return}
+S=x;save();alert(LT('✔ تم استرجاع النسخة بنجاح','✔ Sauvegarde restaurée avec succès','✔ Backup restored successfully'));go('home')}
+function impFile(inp){var f=inp.files&&inp.files[0];if(!f)return;var r=new FileReader();r.onload=function(){bkApply(String(r.result||''));inp.value=''};r.onerror=function(){bkMsg(LT('✖ تعذر قراءة الملف','✖ Lecture du fichier impossible','✖ Could not read the file'),0)};r.readAsText(f)}
+function imp(){bkApply(($('#bk').value||'').trim())}
 render();
 </script><script>if('serviceWorker' in navigator)0;</script><script>
 function paper(){return localStorage.getItem('sx_paper')||'a4'}
@@ -416,6 +439,7 @@ const D={
 'د.م':['DH','MAD'],
 'إجمالي الفواتير':['Total des factures','Total invoices'],
 'غير مدفوع':['Impayé','Unpaid'],
+'الكريدي':['Crédit','Credit'],
 'مدفوعة':['Payée','Paid'],
 'مدفوع':['Payé','Paid'],
 'غير مدفوعة':['Impayée','Unpaid'],

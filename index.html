@@ -819,6 +819,7 @@ body.p80 .sheet.mod,body.p58 .sheet.mod{padding:4px!important;min-height:0!impor
 @media(max-width:640px){.sheet.mod{padding:14px 10px;min-height:0}.sheet.mod th,.sheet.mod td{padding:6px 4px;font-size:12px}.sheet.mod table{table-layout:auto}.sheet.mod th.n,.sheet.mod td.n{width:auto!important;padding-left:6px;padding-right:2px}.sheet.mod th,.sheet.mod td{text-align:left}.sheet.mod th.n,.sheet.mod td.n{text-align:right!important}.sheet.mod table{table-layout:fixed!important}.sheet.mod th.q{width:34px!important}.sheet.mod th.u{width:68px!important}.sheet.mod th.t{width:76px!important}.sheet.mod th{font-size:11px}.sheet.mod td:nth-child(2){word-break:break-word}.sheet.mod .tt{width:100%}.sheet.mod .brand{font-size:24px}}
 </style>
 <script>
+function fm2(n){return (Math.round((+n||0)*100)/100).toFixed(2).replace('.',',')}
 (function(){
 var DK='ibratech_doc';
 function dc(){var c={};try{c=JSON.parse(localStorage.getItem(DK)||'{}')}catch(e){}
@@ -836,8 +837,8 @@ window.docCard=function(){var c=dc();return '<div class="card"><h2>'+LT('🧾 أ
 var os=window.settings;window.settings=function(){return os()+docCard()};
 window.sheet=function(d){var c=S.clients.find(function(x){return x.id===d.client})||{},T=totals(d),k=dc();
 var fr=d.type==='devis'?'DEVIS':d.type==='bon'?'BON DE LIVRAISON':'FACTURE';
-var rows=d.lines.map(function(l,i){return '<tr><td>'+E(l.name)+'</td><td class="n q">'+l.qty+'</td><td class="n">'+fmt(l.price)+'</td><td class="n">'+fmt(l.qty*l.price)+'</td></tr>'}).join('');
-var tot=(d.type==='bon'?'':'<div><span>Total HT</span><span>'+fmt(T.ht)+' MAD</span></div><div><span>TVA '+d.tva+'%</span><span>'+fmt(T.tva)+' MAD</span></div>')+'<div class="np"><span>Net à payer :</span><span>'+fmt(T.ttc)+' MAD</span></div>';
+var rows=d.lines.map(function(l,i){return '<tr><td>'+E(l.name)+'</td><td class="n q">'+l.qty+'</td><td class="n">'+fm2(l.price)+'</td><td class="n">'+fm2(l.qty*l.price)+'</td></tr>'}).join('');
+var tot=(d.type==='bon'?'':'<div><span>Total HT</span><span>'+fm2(T.ht)+' MAD</span></div><div><span>TVA '+d.tva+'%</span><span>'+fm2(T.tva)+' MAD</span></div>')+'<div class="np"><span>Net à payer :</span><span>'+fm2(T.ttc)+' MAD</span></div>';
 var l1=[k.addr].filter(Boolean).join(''),l2=[k.web,k.mail,k.tel].filter(Boolean).map(E).join(' - ');
 var ft='<div class="ft">'+(k.addr?'<div><b>IBRATECH</b> - '+E(k.addr)+'</div>':'<div><b>IBRATECH</b></div>')+(l2?'<div>'+l2+'</div>':'')+(k.thx?'<div>'+E(k.thx)+'</div>':'')+'</div>';
 return '<div class="row noprint"></div><div class="card noprint"><h2>🖨️ الطابعة</h2><div class="row"><select id="paper" onchange="setPaper(this.value)"><option value="a4" '+(paper()==='a4'?'selected':'')+'>HP LaserJet Pro 4002dn، ورق A4</option><option value="80" '+(paper()==='80'?'selected':'')+'>Epson، وصل 80 مم</option><option value="58" '+(paper()==='58'?'selected':'')+'>Epson، وصل 58 مم</option></select></div><small style="color:#666">الاختيار يُحفظ تلقائياً. اختر نفس الطابعة في نافذة الطباعة.</small></div><div class="row noprint"><button class="btn" onclick="doPrint()">طباعة / حفظ PDF</button><button class="btn k" onclick="tkOpen()">🧾 تذكرة Epson</button><button class="btn g" onclick="go(\'docs\')">رجوع</button></div>'
@@ -879,15 +880,15 @@ ltxt('Désignation',M+16,y+36,22,'#fff',1);ltxt('Qté',cQ,y+36,22,'#fff',1,'righ
 y+=54;
 d.lines.forEach(function(l){var ls=wrap(l.name||'',dw,26,0),rh=Math.max(1,ls.length)*36+22;
 ls.forEach(function(t,i){txt(t,M+16,y+36+i*36,26,DK,0,'left')});
-ltxt(String(l.qty),cQ,y+36,26,DK,0,'right');ltxt(fmt(l.price),cP,y+36,26,DK,0,'right');ltxt(fmt(l.qty*l.price),cT-14,y+36,26,DK,0,'right');
+ltxt(String(l.qty),cQ,y+36,26,DK,0,'right');ltxt(fm2(l.price),cP,y+36,26,DK,0,'right');ltxt(fm2(l.qty*l.price),cT-14,y+36,26,DK,0,'right');
 x.fillStyle=LN;x.fillRect(M,y+rh-1,W-2*M,2);y+=rh});
 y+=30;
 // totals
 var tx=W-M-470;
 function trow(a,b){ltxt(a,tx+16,y+28,26,DK,0);ltxt(b,W-M-14,y+28,26,DK,0,'right');y+=44}
-if(d.type!=='bon'){trow('Total HT',fmt(T.ht)+' MAD');trow('TVA '+d.tva+'%',fmt(T.tva)+' MAD')}
+if(d.type!=='bon'){trow('Total HT',fm2(T.ht)+' MAD');trow('TVA '+d.tva+'%',fm2(T.tva)+' MAD')}
 x.fillStyle=BL;x.fillRect(tx,y+4,470,4);y+=18;
-ltxt('Net à payer :',tx+16,y+40,32,DK,1);ltxt(fmt(T.ttc)+' MAD',W-M-14,y+40,32,DK,1,'right');y+=70;
+ltxt('Net à payer :',tx+16,y+40,32,DK,1);ltxt(fm2(T.ttc)+' MAD',W-M-14,y+40,32,DK,1,'right');y+=70;
 if(d.note){y+=14;wrap(d.note,W-2*M,24,0).forEach(function(t){txt(t,M,y+28,24,'#444',0,'left');y+=34})}
 // footer
 var fl=[];if(k.addr)fl.push('IBRATECH - '+k.addr);else fl.push('IBRATECH');var l3=[k.web,k.mail,k.tel].filter(Boolean).join(' - ');if(l3)fl.push(l3);if(k.thx)fl.push(k.thx);

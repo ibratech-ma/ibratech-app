@@ -779,5 +779,62 @@ var oh=window.home;if(oh)window.home=function(){var c=cfg();return oh()+'<div cl
 function arm(){clearTimeout(window.__bkT);var c=cfg();if(!c.on)return;var p=c.time.split(':'),n=new Date(),t=new Date(n.getFullYear(),n.getMonth(),n.getDate(),+p[0],+p[1],5);if(t<=n)t=new Date(t.getTime()+86400000);window.__bkT=setTimeout(function(){bkTick();arm()},Math.min(t-n,2147483000))}window.bkArm=arm;setTimeout(function(){bkTick();arm()},1500);document.addEventListener('visibilitychange',function(){if(!document.hidden)bkTick()});setInterval(bkTick,300000);
 })();
 </script>
+
+<style>
+.sheet.mod{background:#fff!important;background-image:none!important;border:1px solid #e3e6ec;padding:34px 38px;color:#1b2433;font-family:Arial,Helvetica,sans-serif;min-height:900px;display:flex;flex-direction:column}
+.sheet.mod .hd{direction:ltr;display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:18px}
+.sheet.mod .brand{font-size:30px;font-weight:800;color:#1b2433;letter-spacing:.5px;line-height:1}.sheet.mod .brand b{color:#1E63E9}
+.sheet.mod .sub{direction:ltr;text-align:left;font-size:12px;color:#6a7385;margin-top:4px}
+.sheet.mod .dt{text-align:right;direction:ltr}.sheet.mod .dt .ty{font-size:22px;font-weight:800;color:#1E63E9;letter-spacing:1px}.sheet.mod .dt div{font-size:13px;margin-top:3px}
+.sheet.mod .cl{border:1px solid #d9dfeb;border-radius:6px;padding:10px 12px;margin:0 0 16px;font-size:13px;direction:ltr;text-align:left;background:#f7f9fd}
+.sheet.mod .cl small{color:#6a7385;display:block;font-size:11px;text-transform:uppercase;letter-spacing:.6px}
+.sheet.mod table{direction:ltr;font-size:13px}
+.sheet.mod th{background:#1E63E9!important;color:#fff!important;padding:8px 10px;font-size:12px;text-align:left;font-weight:700}
+.sheet.mod th.n,.sheet.mod td.n{text-align:right;white-space:nowrap}
+.sheet.mod td{padding:8px 10px;border-bottom:1px solid #e6eaf2;font-size:13px;text-align:left}
+.sheet.mod td.r{width:34px;color:#6a7385}
+.sheet.mod .tt{direction:ltr;margin:14px 0 0 auto;width:300px;font-size:13px}
+.sheet.mod .tt div{display:flex;justify-content:space-between;padding:4px 10px}
+.sheet.mod .tt .np{margin-top:6px;border-top:2px solid #1E63E9;font-weight:800;font-size:16px;color:#1b2433;padding:8px 10px}
+.sheet.mod .nt{direction:ltr;text-align:left;font-size:12px;color:#444;margin-top:12px}
+.sheet.mod .sp{flex:1}
+.sheet.mod .sg{direction:ltr;display:flex;justify-content:space-between;color:#6a7385;font-size:12px;margin-top:40px}
+.sheet.mod .ft{direction:ltr;border-top:1px solid #1E63E9;margin-top:22px;padding-top:12px;text-align:center;font-size:12.5px;color:#3a4458;line-height:1.7}
+.sheet.mod .ft b{color:#1b2433}
+body.p80 .sheet.mod,body.p58 .sheet.mod{padding:4px;min-height:0;border:0;display:block}
+body.p80 .sheet.mod .brand,body.p58 .sheet.mod .brand{font-size:18px}
+body.p80 .sheet.mod .hd,body.p58 .sheet.mod .hd{display:block;text-align:center}body.p80 .sheet.mod .dt,body.p58 .sheet.mod .dt{text-align:center}
+body.p80 .sheet.mod th,body.p58 .sheet.mod th{background:#fff!important;color:#000!important;border-bottom:1px solid #000;padding:2px}
+body.p80 .sheet.mod .tt,body.p58 .sheet.mod .tt{width:100%}body.p80 .sheet.mod .ft,body.p58 .sheet.mod .ft{font-size:10px}
+@media(max-width:640px){.sheet.mod{padding:14px 10px;min-height:0}.sheet.mod th,.sheet.mod td{padding:6px 4px;font-size:12px}.sheet.mod table{table-layout:auto}.sheet.mod th.n,.sheet.mod td.n{width:auto!important;padding-left:6px;padding-right:2px}.sheet.mod th,.sheet.mod td{text-align:left}.sheet.mod th.n,.sheet.mod td.n{text-align:right!important}.sheet.mod table{table-layout:fixed!important}.sheet.mod th.q{width:34px!important}.sheet.mod th.u{width:68px!important}.sheet.mod th.t{width:76px!important}.sheet.mod th{font-size:11px}.sheet.mod td:nth-child(2){word-break:break-word}.sheet.mod .tt{width:100%}.sheet.mod .brand{font-size:24px}}
+</style>
+<script>
+(function(){
+var DK='ibratech_doc';
+function dc(){var c={};try{c=JSON.parse(localStorage.getItem(DK)||'{}')}catch(e){}
+return {addr:c.addr!=null?c.addr:'174, Rue Saint Laurent, Complexe Commercial RIZK N7, Casablanca 20250',web:c.web||'',mail:c.mail!=null?c.mail:'',tel:c.tel||'',thx:c.thx!=null?c.thx:"L'équipe IBRATECH vous remercie pour votre achat !"}}
+function E(x){return String(x==null?'':x).replace(/[&<>"]/g,function(m){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]})}
+window.docSet=function(){var c={addr:document.getElementById('dd_a').value,web:document.getElementById('dd_w').value,mail:document.getElementById('dd_m').value,tel:document.getElementById('dd_t').value,thx:document.getElementById('dd_x').value};localStorage.setItem(DK,JSON.stringify(c));var m=document.getElementById('dd_ok');if(m)m.textContent='✔ '+LT('تم الحفظ','Enregistré','Saved')};
+window.docCard=function(){var c=dc();return '<div class="card"><h2>'+LT('🧾 أسفل الوثيقة (البون/الفاتورة)','🧾 Pied de page des documents','🧾 Document footer')+'</h2><small>'+LT('يظهر فأسفل كل بون وفاتورة وعرض ثمن.','Affiché en bas de chaque bon, facture et devis.','Shown at the bottom of every bon, invoice and quote.')+'</small>'
++'<label>'+LT('العنوان','Adresse','Address')+'</label><input id="dd_a" value="'+E(c.addr)+'">'
++'<label>'+LT('الموقع (اختياري)','Site web (facultatif)','Website (optional)')+'</label><input id="dd_w" dir="ltr" value="'+E(c.web)+'">'
++'<label>Email</label><input id="dd_m" dir="ltr" value="'+E(c.mail)+'">'
++'<label>'+LT('الهاتف','Téléphone','Phone')+'</label><input id="dd_t" dir="ltr" value="'+E(c.tel)+'">'
++'<label>'+LT('جملة الشكر','Message de remerciement','Thank-you line')+'</label><input id="dd_x" value="'+E(c.thx)+'">'
++'<div class="row" style="margin-top:8px"><button class="btn k" onclick="docSet()">'+LT('حفظ','Enregistrer','Save')+'</button><small id="dd_ok"></small></div></div>'};
+var os=window.settings;window.settings=function(){return os()+docCard()};
+window.sheet=function(d){var c=S.clients.find(function(x){return x.id===d.client})||{},T=totals(d),k=dc();
+var fr=d.type==='devis'?'DEVIS':d.type==='bon'?'BON DE LIVRAISON':'FACTURE';
+var rows=d.lines.map(function(l,i){return '<tr><td>'+E(l.name)+'</td><td class="n q">'+l.qty+'</td><td class="n">'+fmt(l.price)+'</td><td class="n">'+fmt(l.qty*l.price)+'</td></tr>'}).join('');
+var tot=(d.type==='bon'?'':'<div><span>Total HT</span><span>'+fmt(T.ht)+' MAD</span></div><div><span>TVA '+d.tva+'%</span><span>'+fmt(T.tva)+' MAD</span></div>')+'<div class="np"><span>Net à payer :</span><span>'+fmt(T.ttc)+' MAD</span></div>';
+var l1=[k.addr].filter(Boolean).join(''),l2=[k.web,k.mail,k.tel].filter(Boolean).map(E).join(' - ');
+var ft='<div class="ft">'+(k.addr?'<div><b>IBRATECH</b> - '+E(k.addr)+'</div>':'<div><b>IBRATECH</b></div>')+(l2?'<div>'+l2+'</div>':'')+(k.thx?'<div>'+E(k.thx)+'</div>':'')+'</div>';
+return '<div class="row noprint"></div><div class="card noprint"><h2>🖨️ الطابعة</h2><div class="row"><select id="paper" onchange="setPaper(this.value)"><option value="a4" '+(paper()==='a4'?'selected':'')+'>HP LaserJet Pro 4002dn، ورق A4</option><option value="80" '+(paper()==='80'?'selected':'')+'>Epson، وصل 80 مم</option><option value="58" '+(paper()==='58'?'selected':'')+'>Epson، وصل 58 مم</option></select></div><small style="color:#666">الاختيار يُحفظ تلقائياً. اختر نفس الطابعة في نافذة الطباعة.</small></div><div class="row noprint"><button class="btn" onclick="doPrint()">طباعة / حفظ PDF</button><button class="btn k" onclick="tkOpen()">🧾 تذكرة Epson</button><button class="btn g" onclick="go(\'docs\')">رجوع</button></div>'
++'<div class="sheet mod"><div class="hd"><div><div class="brand">IBRA<b>TECH</b></div><div class="sub">Électronique'+(k.tel?' - '+E(k.tel):'')+'</div></div><div class="dt"><div class="ty">'+fr+'</div><div>N° '+d.no+'</div><div>Date : '+dfmt(d.date)+'</div></div></div>'
++'<div class="cl"><small>Client</small><b>'+E(c.name||'-')+'</b>'+(c.addr?'<br>'+E(c.addr):'')+(c.ice?' - ICE : '+E(c.ice):'')+(c.phone?'<br>'+E(c.phone):'')+'</div>'
++'<table><tr><th>Désignation</th><th class="n q">Qté</th><th class="n u">Prix unitaire</th><th class="n t">Total</th></tr>'+rows+'</table><div class="tt">'+tot+'</div>'
++(d.note?'<div class="nt">'+E(d.note)+'</div>':'')+'<div id="qrbox" class="qrb"></div><div class="sp"></div><div class="sg"><span>Cachet et signature</span><span>'+(d.type==='devis'?'Valable 30 jours':'')+'</span></div>'+ft+'</div>'};
+})();
+</script>
 </body></html>
 <!-- build 2 -->

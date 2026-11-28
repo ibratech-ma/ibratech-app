@@ -845,7 +845,7 @@ return '<div class="row noprint"></div><div class="card noprint"><h2>🖨️ ا�
 +'<div class="sheet mod"><div class="hd"><div><div class="brand">IBRA<b>@TECH</b></div><div class="sub">'+E(k.sub)+'</div></div><div class="dt"><div class="ty">'+fr+'</div><div>N° '+d.no+'</div><div>Date : '+dfmt(d.date)+'</div></div></div>'
 +((c.name||c.addr||c.ice||c.phone)?'<div class="cl"><b>'+E(c.name||'')+'</b>'+(c.name&&c.addr?'<br>':'')+(c.addr?E(c.addr):'')+(c.ice?(c.name||c.addr?' - ':'')+'ICE : '+E(c.ice):'')+(c.phone?'<br>'+E(c.phone):'')+'</div>':'')
 +'<table><tr><th>Désignation</th><th class="n q">Qté</th><th class="n u">Prix unitaire</th><th class="n t">Total</th></tr>'+rows+'</table><div class="tt">'+tot+'</div>'
-+(d.note?'<div class="nt">'+E(d.note)+'</div>':'')+'<div id="qrbox" class="qrb"></div><div class="sp"></div><div class="sg"><span>Cachet et signature</span><span>'+(d.type==='devis'?'Valable 30 jours':'')+'</span></div>'+ft+'</div>'};
++(d.note?'<div class="nt">'+E(d.note)+'</div>':'')+'<div id="qrbox" class="qrb"></div><div class="sp"></div><div class="sg"><span></span><span>'+(d.type==='devis'?'Valable 30 jours':'')+'</span></div>'+ft+'</div>'};
 })();
 </script>
 
@@ -894,7 +894,7 @@ var fl=[];fl.push('ibra@tech');var l3=[k.web,k.mail].filter(Boolean).join(' - ')
 var fh=30+fl.length*40+30;
 var H=Math.max(Math.round(1754/KS),y+120+fh+80);
 var sy=H-fh-100;
-ltxt('Cachet et signature',M,sy,22,GR,0);if(d.type==='devis')ltxt('Valable 30 jours',W-M,sy,22,GR,0,'right');
+if(d.type==='devis')ltxt('Valable 30 jours',W-M,sy,22,GR,0,'right');
 var fy=H-fh-40;x.fillStyle=BL;x.fillRect(M,fy,W-2*M,3);
 fl.forEach(function(t,i){var fs=24;F(fs,i===0);while(x.measureText(t).width>W-2*M&&fs>14){fs--;F(fs,i===0)}x.direction=/[\u0600-\u06FF]/.test(t)?'rtl':'ltr';x.textAlign='center';x.fillStyle=i===0?DK:'#3a4458';x.fillText(t,W/2,fy+44+i*40)});
 var OW=Math.round(W*KS),OH=Math.round(H*KS),o=document.createElement('canvas');o.width=OW;o.height=OH;var ox=o.getContext('2d');ox.fillStyle='#fff';ox.fillRect(0,0,OW,OH);ox.drawImage(cv,0,0,OW,OH,0,0,OW,OH);return o};

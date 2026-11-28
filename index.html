@@ -843,7 +843,7 @@ var l1=[k.addr].filter(Boolean).join(''),l2=[k.web,k.mail,k.tel].filter(Boolean)
 var ft='<div class="ft">'+(k.addr?'<div><b>IBRATECH</b> - '+E(k.addr)+'</div>':'<div><b>IBRATECH</b></div>')+(l2?'<div>'+l2+'</div>':'')+(k.thx?'<div>'+E(k.thx)+'</div>':'')+'</div>';
 return '<div class="row noprint"></div><div class="card noprint"><h2>🖨️ الطابعة</h2><div class="row"><select id="paper" onchange="setPaper(this.value)"><option value="a4" '+(paper()==='a4'?'selected':'')+'>HP LaserJet Pro 4002dn، ورق A4</option><option value="80" '+(paper()==='80'?'selected':'')+'>Epson، وصل 80 مم</option><option value="58" '+(paper()==='58'?'selected':'')+'>Epson، وصل 58 مم</option></select></div><small style="color:#666">الاختيار يُحفظ تلقائياً. اختر نفس الطابعة في نافذة الطباعة.</small></div><div class="row noprint"><button class="btn" onclick="doPrint()">طباعة / حفظ PDF</button><button class="btn k" onclick="tkOpen()">🧾 تذكرة Epson</button><button class="btn g" onclick="go(\'docs\')">رجوع</button></div>'
 +'<div class="sheet mod"><div class="hd"><div><div class="brand">IBRA<b>TECH</b></div><div class="sub">'+E(k.sub)+'</div></div><div class="dt"><div class="ty">'+fr+'</div><div>N° '+d.no+'</div><div>Date : '+dfmt(d.date)+'</div></div></div>'
-+'<div class="cl"><small>Client</small><b>'+E(c.name||'-')+'</b>'+(c.addr?'<br>'+E(c.addr):'')+(c.ice?' - ICE : '+E(c.ice):'')+(c.phone?'<br>'+E(c.phone):'')+'</div>'
++((c.name||c.addr||c.ice||c.phone)?'<div class="cl"><b>'+E(c.name||'')+'</b>'+(c.name&&c.addr?'<br>':'')+(c.addr?E(c.addr):'')+(c.ice?(c.name||c.addr?' - ':'')+'ICE : '+E(c.ice):'')+(c.phone?'<br>'+E(c.phone):'')+'</div>':'')
 +'<table><tr><th>Désignation</th><th class="n q">Qté</th><th class="n u">Prix unitaire</th><th class="n t">Total</th></tr>'+rows+'</table><div class="tt">'+tot+'</div>'
 +(d.note?'<div class="nt">'+E(d.note)+'</div>':'')+'<div id="qrbox" class="qrb"></div><div class="sp"></div><div class="sg"><span>Cachet et signature</span><span>'+(d.type==='devis'?'Valable 30 jours':'')+'</span></div>'+ft+'</div>'};
 })();
@@ -869,10 +869,9 @@ ltxt(k.sub||'',M,M+92,23,GR,0);
 ltxt(fr,W-M,M+48,46,BL,1,'right');ltxt('N° '+d.no,W-M,M+88,28,DK,0,'right');ltxt('Date : '+dfmt(d.date),W-M,M+124,28,DK,0,'right');
 var y=M+190;
 // client box
-var cl=[];cl.push(c.name||'-');var l2=((c.addr||'')+(c.ice?(c.addr?' - ':'')+'ICE : '+c.ice:'')).trim();if(l2)cl.push(l2);if(c.phone)cl.push(c.phone);
-var bh=44+cl.length*38+12;x.fillStyle='#f7f9fd';x.strokeStyle='#d9dfeb';x.lineWidth=2;x.beginPath();x.roundRect?x.roundRect(M,y,W-2*M,bh,10):x.rect(M,y,W-2*M,bh);x.fill();x.stroke();
-ltxt('CLIENT',M+22,y+34,20,GR,0);cl.forEach(function(t,i){txt(t,M+22,y+72+i*38,i===0?30:26,DK,i===0,'left')});
-y+=bh+34;
+var cl=[];if(c.name)cl.push(c.name);var l2=((c.addr||'')+(c.ice?(c.addr?' - ':'')+'ICE : '+c.ice:'')).trim();if(l2)cl.push(l2);if(c.phone)cl.push(c.phone);
+var bh=cl.length?30+cl.length*38:0;if(cl.length){x.fillStyle='#f7f9fd';x.strokeStyle='#d9dfeb';x.lineWidth=2;x.beginPath();x.roundRect?x.roundRect(M,y,W-2*M,bh,10):x.rect(M,y,W-2*M,bh);x.fill();x.stroke();
+cl.forEach(function(t,i){txt(t,M+22,y+48+i*38,i===0&&c.name?30:26,DK,i===0&&!!c.name,'left')});y+=bh+34}
 // table
 var cQ=W-M-420,cP=W-M-210,cT=W-M,dw=cQ-M-110;
 x.fillStyle=BL;x.fillRect(M,y,W-2*M,54);

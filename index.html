@@ -80,6 +80,22 @@ window.HIDE_TABS=[];let tab='home',view=null,draft=null,edit=null;
 const tabs=[['home','الملخص'],['products','المنتجات والمخزون'],['clients','الزبائن'],['docs','عروض الثمن والفواتير'],['recv','استلام سلعة'],['stats','إحصائيات'],['credit','الكريدي'],['backup','نسخة احتياطية'],['settings','⚙ الإعدادات']];
 window.ivType=localStorage.getItem('sx_ivt')||'facture';
 const isSale=d=>d.type==='facture'||d.type==='bon';
+function PD(d){var t=totals(d).ttc;if(d.paid)return t;return Math.min(t,(d.pays||[]).reduce(function(a,p){return a+(+p.amt||0)},0))}
+function RM(d){return Math.max(0,Math.round((totals(d).ttc-PD(d))*100)/100)}
+function payCard(d){if(!isSale(d))return '';var T=totals(d).ttc,pd=PD(d),rm=RM(d),ps=d.pays||[];
+var h='<div class="card noprint"><h2>💰 '+LT('الدفعات','Paiements','Payments')+'</h2>'
++'<div class="tot" style="width:100%;margin:0"><div><span>'+LT('المجموع','Total','Total')+'</span><b>'+fm2(T)+' MAD</b></div><div><span>'+LT('المدفوع','Payé','Paid')+'</span><b>'+fm2(pd)+' MAD</b></div><div class="t"><span>'+LT('الباقي','Reste à payer','Remaining')+'</span><b>'+fm2(rm)+' MAD</b></div></div>';
+if(ps.length&&!d.paid||ps.length&&d.paid)h+='<table style="margin-top:8px">'+ps.map(function(p,i){return '<tr><td>'+dfmt(p.date)+'</td><td style="white-space:nowrap">'+fm2(p.amt)+' MAD</td><td><button class="btn g s" onclick="delPay(\''+d.id+'\','+i+')">'+LT('حذف','Supprimer','Delete')+'</button></td></tr>'}).join('')+'</table>';
+if(rm>0)h+='<div class="row" style="margin-top:10px;align-items:flex-end"><div><label>'+LT('المبلغ','Montant','Amount')+'</label><input id="pyA" type="text" inputmode="decimal" placeholder="0,00" dir="ltr"></div><div><label>'+LT('التاريخ','Date','Date')+'</label><input id="pyD" type="date" value="'+today()+'"></div></div><div class="row" style="margin-top:8px"><button class="btn" onclick="addPay(\''+d.id+'\')">'+LT('+ تسجيل دفعة','+ Enregistrer un paiement','+ Record a payment')+'</button></div>';
+return h+'</div>'}
+function addPay(id){var d=S.docs.find(function(x){return x.id===id});if(!d)return;var a=Math.round(parseFloat(String(document.getElementById('pyA').value).replace(/\s/g,'').replace(',','.'))*100)/100,dt=document.getElementById('pyD').value||today();
+if(!(a>0)){alert(LT('أدخل مبلغاً صحيحاً','Saisissez un montant valide','Enter a valid amount'));return}
+var rm=RM(d);if(a>rm+0.001){alert(LT('المبلغ أكبر من الباقي','Le montant dépasse le reste à payer','Amount is more than the remaining balance')+' ('+fm2(rm)+')');return}
+d.pays=d.pays||[];d.pays.push({date:dt,amt:a});if(RM(d)<=0.004)d.paid=true;save();render()}
+function delPay(id,i){var d=S.docs.find(function(x){return x.id===id});if(!d||!confirm(LT('حذف هذه الدفعة؟','Supprimer ce paiement ?','Delete this payment?')))return;if(d.paid&&!(d.pays||[]).length)return;d.pays.splice(i,1);d.paid=false;save();render()}
+function isMob(){return /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)&&!!navigator.share}
+function sharePdf(){var d=S.docs.find(function(x){return x.id===view});if(!d)return;try{var b=mkPdf(window.docCv?docCv(d):tkCanvas(d),window.docCv?595.28:0),f=new File([b],docName(d),{type:'application/pdf'});
+if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:docName(d)}).catch(function(){})}else{dl(b,docName(d));alert(LT('المشاركة غير مدعومة، تم حفظ الملف','Partage non pris en charge, fichier enregistré','Sharing not supported, file saved'))}}catch(e){alert(LT('تعذر إنشاء PDF','Impossible de créer le PDF','Could not create the PDF'))}}
 function totals(d){const ht=d.lines.reduce((a,l)=>a+l.qty*l.price,0);const tva=d.type==='bon'?0:ht*(d.tva/100);return{ht,tva,ttc:ht+tva}}
 // number to Arabic words
 function words(n){n=Math.floor(n);if(n===0)return'صفر';
@@ -135,6 +151,7 @@ d.lines.forEach(function(l){wrap(l.name,F(20,1),W-2*P).forEach(function(t){txt(t
 txt(L(l.qty+' x '+fmt(l.price)),20,0,'s');txt(L(fmt(l.qty*l.price)),22,1,'e');adv(28);ln(1)});
 adv(4);if(d.type!=='bon'){txt('HT',20,0,'s');txt(L(fmt(T.ht)),20,0,'e');adv(26);txt(L('TVA '+d.tva+'%'),20,0,'s');txt(L(fmt(T.tva)),20,0,'e');adv(26)}
 txt(d.type==='bon'?tt('المجموع'):'TTC',28,1,'s');txt(L(fmt(T.ttc)+' DH'),28,1,'e');adv(38);ln(0);
+if(d.pays&&d.pays.length&&d.type!=='devis'){d.pays.forEach(function(p){txt('PAYE '+dfmt(p.date),18,0,'s');txt(L('- '+fmt(p.amt)),18,0,'e');adv(24)});txt('RESTE',26,1,'s');txt(L(fmt(RM(d))+' DH'),26,1,'e');adv(36);ln(0)}
 if(false&&d.sid&&window.qrcode){var q=qrcode(0,'M');q.addData(INV_VIEW+d.sid);q.make();var n=q.getModuleCount(),cs=Math.max(3,Math.floor(400/n)),sz=cs*n,ox=Math.round((W-sz)/2);y+=10;if(!dry){for(var r=0;r<n;r++)for(var k=0;k<n;k++)if(q.isDark(r,k))ctx.fillRect(ox+k*cs,y+r*cs,cs,cs)}y+=sz+12}
 txt('Merci',22,1,'c');adv(40);return Math.ceil(y)}
 var t=document.createElement('canvas').getContext('2d');var H=run(t,true);var cv=document.createElement('canvas');cv.width=W;cv.height=H;var x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,H);x.fillStyle='#000';x.strokeStyle='#000';x.lineWidth=2;x.strokeRect(3,3,W-6,H-6);run(x,false);return cv}
@@ -159,8 +176,8 @@ const cnt={};inv.forEach(d=>d.lines.forEach(l=>cnt[l.name]=(cnt[l.name]||0)+l.qt
 const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,5);
 return `<div class="grid"><div class="kpi"><small>مبيعات هذا الشهر (TTC)</small><div>${fmt(sum(mi))} د.م</div></div>
 <div class="kpi"><small>إجمالي الفواتير</small><div>${fmt(sum(inv))} د.م</div></div>
-<div class="kpi"><small>مدفوع</small><div>${fmt(sum(paid))} د.م</div></div>
-<div class="kpi"><small>غير مدفوع</small><div>${fmt(sum(inv)-sum(paid))} د.م</div></div>
+<div class="kpi"><small>مدفوع</small><div>${fmt(inv.reduce((a,d)=>a+PD(d),0))} د.م</div></div>
+<div class="kpi"><small>غير مدفوع</small><div>${fmt(sum(inv)-inv.reduce((a,d)=>a+PD(d),0))} د.م</div></div>
 <div class="kpi"><small>قيمة المخزون (سعر الشراء)</small><div>${fmt(val)} د.م</div></div>
 <div class="kpi"><small>عروض ثمن مفتوحة</small><div>${S.docs.filter(d=>d.type==='devis'&&!d.converted).length}</div></div></div>
 ${alertsCard()}
@@ -195,7 +212,7 @@ const L=S.docs.slice().sort((a,b)=>b.date.localeCompare(a.date)||b.no-a.no);
 return `<div class="card"><h2>من بون مكتوب بخط اليد</h2><div class="row"><div><label>الناتج</label><select style="font-weight:700;border:2px solid var(--red)" onchange="window.ivType=this.value;localStorage.setItem('sx_ivt',this.value)"><option value="facture" ${window.ivType!=='bon'?'selected':''}>فاتورة</option><option value="bon" ${window.ivType==='bon'?'selected':''}>بون (بدون TVA)</option></select></div></div><input id="ivf" type="file" accept="image/*" capture="environment" style="display:none" onchange="ivRead(this)"><input id="ivg" type="file" accept="image/*" style="display:none" onchange="ivRead(this)"><div class="row"><button class="btn k" onclick="document.getElementById('ivf').click()">📷 صوّر بون وحوله لفاتورة</button><button class="btn k" onclick="document.getElementById('ivg').click()">🖼️ اختر صورة من المعرض</button></div><small>${esc(ivMsg)}</small></div><div class="row"><button class="btn" onclick="newDoc('devis')">+ عرض ثمن جديد</button><button class="btn k" onclick="newDoc('facture')">+ فاتورة جديدة</button> <button class="btn k" onclick="newDoc('bon')">+ بون جديد</button></div>
 ${selHint()}<div class="card tw"><table><tr><th>النوع</th><th>الرقم</th><th>التاريخ</th><th>الزبون</th><th>TTC</th><th>الحالة</th><th></th></tr>
 ${L.map(d=>{const c=S.clients.find(x=>x.id===d.client);return `<tr class="srow${selP.has(d.id)?' sel':''}" data-id="${d.id}"><td>${d.type==='devis'?'عرض ثمن':d.type==='bon'?'بون':'فاتورة'}</td><td>${d.no}</td><td>${dfmt(d.date)}</td><td>${esc(c?.name||'-')}</td><td style="white-space:nowrap">${fm2(totals(d).ttc)}</td>
-<td>${isSale(d)?(d.paid?'<span class="tag d">مدفوعة</span>':'<span class="tag r">غير مدفوعة</span>'):(d.converted?'<span class="tag d">حُوّل لفاتورة</span>':'<span class="tag">مفتوح</span>')}</td>
+<td>${isSale(d)?(d.paid?'<span class="tag d">مدفوعة</span>':PD(d)>0?'<span class="tag" style="background:#ffe9cc;color:#9a5b00">'+LT('دفعة جزئية','Paiement partiel','Partial')+' / '+LT('الباقي','reste','left')+' '+fm2(RM(d))+'</span>':'<span class="tag r">غير مدفوعة</span>'):(d.converted?'<span class="tag d">حُوّل لفاتورة</span>':'<span class="tag">مفتوح</span>')}</td>
 <td><button class="btn s" onclick="view='${d.id}';render()">عرض / PDF</button> <button class="btn k s" onclick="editDoc('${d.id}')">${LT('تعديل','Modifier','Edit')}</button> ${d.type==='devis'&&!d.converted?`<button class="btn k s" onclick="toInv('${d.id}')">إلى فاتورة</button>`:''}${isSale(d)?`<button class="btn g s" onclick="pay('${d.id}')">${d.paid?'إلغاء الدفع':'تم الدفع'}</button>`:''} <button class="btn g s" onclick="del('docs','${d.id}')">حذف</button></td></tr>`}).join('')||'<tr><td colspan=7>لا توجد وثائق.</td></tr>'}</table></div>${selBar()}`}
 function newDoc(t){draft={id:uid(),type:t,date:today(),client:'',tva:20,lines:[{name:'',qty:1,price:0}],note:'',paid:t!=='devis'};render()}
 function form(){const d=draft;const T=totals(d);
@@ -219,7 +236,7 @@ if(draft.isEdit){delete draft.isEdit;var ix=S.docs.findIndex(x=>x.id===draft.id)
 function editDoc(id){var o=S.docs.find(x=>x.id===id);if(!o)return;var d=JSON.parse(JSON.stringify(o)),c=S.clients.find(x=>x.id===d.client);d.cname=c?c.name:'';d.isEdit=true;draft=d;tab='docs';view=null;render();scrollTo(0,0)}
 function toInv(id){const q=S.docs.find(d=>d.id===id);const f={...JSON.parse(JSON.stringify(q)),id:uid(),type:'facture',date:today(),paid:false,from:q.no,no:++S.seq.facture};
 delete f.converted;f.stk=0;if(stkNeg(f).length&&!confirm(T('المخزون لا يكفي لهذه المنتجات (سيصبح سالباً):')+'\n'+stkNeg(f).join('\n')))return;applyStock(f,1);f.stk=1;q.converted=true;S.docs.push(f);save();view=f.id;render()}
-function pay(id){const d=S.docs.find(x=>x.id===id);d.paid=!d.paid;save();render()}
+function pay(id){const d=S.docs.find(x=>x.id===id);if(d.paid){d.paid=false;d.pays=[]}else{var r=RM(d);d.pays=d.pays||[];if(r>0)d.pays.push({date:today(),amt:r});d.paid=true}save();render()}
 function sheet(d){const c=S.clients.find(x=>x.id===d.client)||{};const T=totals(d);const nm=d.type==='devis'?'عرض ثمن':d.type==='bon'?'بون التوصيل':'فاتورة التوصيل';const fr=d.type==='devis'?'DEVIS':d.type==='bon'?'BON':'FACTURE';
 return `<div class="row noprint"></div><div class="card noprint"><h2>🖨️ الطابعة</h2><div class="row"><select id="paper" onchange="setPaper(this.value)"><option value="a4" ${paper()==='a4'?'selected':''}>HP LaserJet Pro 4002dn، ورق A4</option><option value="80" ${paper()==='80'?'selected':''}>Epson، وصل 80 مم</option><option value="58" ${paper()==='58'?'selected':''}>Epson، وصل 58 مم</option></select></div><small style="color:#666">الاختيار يُحفظ تلقائياً. اختر نفس الطابعة في نافذة الطباعة.</small></div><div class="row noprint"><button class="btn" onclick="doPrint()">طباعة / حفظ PDF</button><button class="btn k" onclick="tkOpen()">🧾 تذكرة Epson</button><button class="btn g" onclick="go('docs')">رجوع</button></div>
 <div class="sheet"><div class="top"><div><div class="nm">IBRATECH</div><small>Électronique</small><div style="font-weight:700;margin-top:2px">الهاتف: <bdi dir="ltr">0610817680</bdi></div></div><div style="text-align:left"><h1>${nm}</h1><div dir="ltr" style="font-weight:700">${fr} N° ${d.no}</div><div style="white-space:nowrap">التاريخ: <bdi dir="ltr">${dfmt(d.date)}</bdi></div></div></div>
@@ -241,13 +258,13 @@ function backup(){return '<div class="card"><h2>'+LT('نسخة احتياطية'
 +'<div class="row" style="margin-top:8px"><button class="btn k" onclick="imp()">'+LT('استيراد','Importer','Import')+'</button></div></details></div>'}
 
 function creditTab(){var by={},tot=0;S.docs.forEach(function(d){if(!isSale(d)||d.paid)return;var k=d.client||'';(by[k]=by[k]||[]).push(d)});
-var ks=Object.keys(by).map(function(k){var c=S.clients.find(function(x){return x.id===k}),sum=by[k].reduce(function(a,d){return a+totals(d).ttc},0);tot+=sum;return {k:k,name:c?c.name:LT('بدون اسم','Sans nom','No name'),docs:by[k],sum:sum}}).sort(function(a,b){return b.sum-a.sum});
+var ks=Object.keys(by).map(function(k){var c=S.clients.find(function(x){return x.id===k}),sum=by[k].reduce(function(a,d){return a+RM(d)},0);tot+=sum;return {k:k,name:c?c.name:LT('بدون اسم','Sans nom','No name'),docs:by[k],sum:sum}}).sort(function(a,b){return b.sum-a.sum});
 var h='<div class="card"><h2>'+LT('الكريدي (غير الخالص)','Crédit (impayés)','Credit (unpaid)')+'</h2>';
 if(!ks.length)return h+'<p>'+LT('لا يوجد كريدي. كل شيء خالص ✔','Aucun crédit. Tout est payé ✔','No credit. Everything is paid ✔')+'</p></div>';
 h+='<div class="tot"><div class="t"><span>'+LT('المجموع الكلي','Total général','Grand total')+'</span><span>'+fm2(tot)+' '+LT('د.م','MAD','MAD')+'</span></div></div></div>';
-ks.forEach(function(g){h+='<div class="card"><div class="row" style="justify-content:space-between;align-items:center"><h3 style="margin:0">'+esc(g.name)+'</h3><b>'+fm2(g.sum)+' MAD</b></div><div class="tw"><table>'+g.docs.map(function(d){return '<tr><td>'+(d.type==='bon'?'BON':'FACTURE')+' N° '+d.no+'</td><td>'+dfmt(d.date)+'</td><td style="white-space:nowrap">'+fm2(totals(d).ttc)+'</td><td><button class="btn s" onclick="view=\''+d.id+'\';tab=\'docs\';render()">'+LT('عرض','Voir','View')+'</button> <button class="btn g s" onclick="pay(\''+d.id+'\')">'+LT('تم الدفع','Marquer payée','Mark paid')+'</button></td></tr>'}).join('')+'</table></div>'+(g.docs.length>1?'<div class="row" style="margin-top:8px"><button class="btn k s" onclick="payAll(\''+g.k+'\')">'+LT('تم دفع الكل','Tout marquer payé','Mark all paid')+'</button></div>':'')+'</div>'});
+ks.forEach(function(g){h+='<div class="card"><div class="row" style="justify-content:space-between;align-items:center"><h3 style="margin:0">'+esc(g.name)+'</h3><b>'+fm2(g.sum)+' MAD</b></div><div class="tw"><table>'+g.docs.map(function(d){return '<tr><td>'+(d.type==='bon'?'BON':'FACTURE')+' N° '+d.no+'</td><td>'+dfmt(d.date)+'</td><td style="white-space:nowrap"><b>'+fm2(RM(d))+'</b><br><small>'+fm2(totals(d).ttc)+' · '+fm2(PD(d))+'</small></td><td><button class="btn s" onclick="view=\''+d.id+'\';tab=\'docs\';render()">'+LT('عرض','Voir','View')+'</button> <button class="btn g s" onclick="pay(\''+d.id+'\')">'+LT('تم الدفع','Marquer payée','Mark paid')+'</button></td></tr>'}).join('')+'</table></div>'+(g.docs.length>1?'<div class="row" style="margin-top:8px"><button class="btn k s" onclick="payAll(\''+g.k+'\')">'+LT('تم دفع الكل','Tout marquer payé','Mark all paid')+'</button></div>':'')+'</div>'});
 return h}
-function payAll(k){var L=S.docs.filter(function(d){return isSale(d)&&!d.paid&&(d.client||'')===k});if(!L.length||!confirm(LT('تأكيد: كل وثائق هذا الزبون خالصة؟','Confirmer : toutes les pièces de ce client sont payées ?','Confirm: all of this customer\'s documents are paid?')+' ('+L.length+')'))return;L.forEach(function(d){d.paid=true});save();render()}
+function payAll(k){var L=S.docs.filter(function(d){return isSale(d)&&!d.paid&&(d.client||'')===k});if(!L.length||!confirm(LT('تأكيد: كل وثائق هذا الزبون خالصة؟','Confirmer : toutes les pièces de ce client sont payées ?','Confirm: all of this customer\'s documents are paid?')+' ('+L.length+')'))return;L.forEach(function(d){var r=RM(d);d.pays=d.pays||[];if(r>0)d.pays.push({date:today(),amt:r});d.paid=true});save();render()}
 function bkMsg(t,ok){var m=document.getElementById('bkmsg');if(m){m.style.color=ok?'#1a7f37':'#c62828';m.textContent=t}}
 function exp(){try{const b=new Blob([JSON.stringify(S)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='ibratech-backup-'+today()+'.json';document.body.appendChild(a);a.click();setTimeout(function(){a.remove()},500);bkMsg(LT('✔ تم حفظ النسخة في مجلد التنزيلات','✔ Sauvegarde enregistrée dans Téléchargements','✔ Backup saved to Downloads'),1)}catch(e){bkMsg(LT('✖ تعذر حفظ النسخة','✖ Impossible d\'enregistrer la sauvegarde','✖ Could not save the backup'),0)}}
 function bkApply(txt){var x;try{x=JSON.parse(txt)}catch(e){x=null}
@@ -782,6 +799,7 @@ off[5]=len;put('5 0 obj\n<</Type/XObject/Subtype/Image/Width '+cv.width+'/Height
 var xr=len;var t='xref\n0 6\n0000000000 65535 f \n';for(var i=1;i<=5;i++)t+=('0000000000'+off[i]).slice(-10)+' 00000 n \n';
 put(t+'trailer\n<</Size 6/Root 1 0 R>>\nstartxref\n'+xr+'\n%%EOF');return new Blob(parts,{type:'application/pdf'})}
 function dl(blob,name){var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){a.remove();URL.revokeObjectURL(a.href)},4000)}
+window.mkPdf=mkPdf;window.dl=dl;window.docName=docName;
 function docName(d){var fr=d.type==='devis'?'DEVIS':d.type==='bon'?'BON':'FACTURE';return 'IBRATECH-'+fr+'-'+d.no+'-'+d.date+'.pdf'}
 window.bkRun=function(manual){var c=cfg(),L=(S.docs||[]).filter(function(d){return c.saved.indexOf(d.id)<0}),n=0,jsonToo=!!c.json;
 c.lastDay=ld();c.lastTs=new Date().toLocaleString('fr-FR');c.lastN=L.length;c.lastJson=jsonToo;
@@ -860,16 +878,17 @@ window.docCard=function(){var c=dc();return '<div class="card"><h2>'+LT('🧾 أ
 +'<label>'+LT('جملة الشكر','Message de remerciement','Thank-you line')+'</label><input id="dd_x" value="'+E(c.thx)+'">'
 +'<div class="row" style="margin-top:8px"><button class="btn k" onclick="docSet()">'+LT('حفظ','Enregistrer','Save')+'</button><small id="dd_ok"></small></div></div>'};
 var os=window.settings;window.settings=function(){return os()+docCard()};
+function payPrint(d){var ps=d.pays||[];if(!isSale(d)||!ps.length)return '';return '<div class="tt" style="margin-top:4px">'+ps.map(function(p){return '<div><span>Paiement du '+dfmt(p.date)+'</span><span>- '+fm2(p.amt)+' MAD</span></div>'}).join('')+'<div class="np"><span>Reste à payer :</span><span>'+fm2(RM(d))+' MAD</span></div></div>'}
 window.sheet=function(d){var c=S.clients.find(function(x){return x.id===d.client})||{},T=totals(d),k=dc();
 var fr=d.type==='devis'?'DEVIS':d.type==='bon'?'BON DE LIVRAISON':'FACTURE';
 var rows=d.lines.map(function(l,i){return '<tr><td>'+E(l.name)+'</td><td class="n q">'+l.qty+'</td><td class="n">'+fm2(l.price)+'</td><td class="n">'+fm2(l.qty*l.price)+'</td></tr>'}).join('');
 var tot=(d.type==='bon'?'':'<div><span>Total HT</span><span>'+fm2(T.ht)+' MAD</span></div><div><span>TVA '+d.tva+'%</span><span>'+fm2(T.tva)+' MAD</span></div>')+'<div class="np"><span>Net à payer :</span><span>'+fm2(T.ttc)+' MAD</span></div>';
 var l1=[k.addr].filter(Boolean).join(''),l2=[k.web,k.mail].filter(Boolean).map(E).join(' - ');
 var ft='<div class="ft">'+'<div><b>ibra@tech</b></div>'+(l2?'<div>'+l2+'</div>':'')+(k.thx?'<div>'+E(k.thx)+'</div>':'')+'</div>';
-return '<div class="row noprint"></div><div class="card noprint"><h2>🖨️ الطابعة</h2><div class="row"><select id="paper" onchange="setPaper(this.value)"><option value="a4" '+(paper()==='a4'?'selected':'')+'>HP LaserJet Pro 4002dn، ورق A4</option><option value="80" '+(paper()==='80'?'selected':'')+'>Epson، وصل 80 مم</option><option value="58" '+(paper()==='58'?'selected':'')+'>Epson، وصل 58 مم</option></select></div><small style="color:#666">الاختيار يُحفظ تلقائياً. اختر نفس الطابعة في نافذة الطباعة.</small></div><div class="row noprint"><button class="btn" onclick="doPrint()">طباعة / حفظ PDF</button><button class="btn k" onclick="editDoc(\''+d.id+'\')">'+LT('✏️ تعديل','✏️ Modifier','✏️ Edit')+'</button><button class="btn k" onclick="tkOpen()">🧾 تذكرة Epson</button><button class="btn g" onclick="go(\'docs\')">رجوع</button></div>'
-+'<div class="sheet mod"><div class="hd"><div><div class="brand">IBRA<b>@TECH</b></div><div class="sub">'+E(k.sub)+'</div></div><div class="dt"><div class="ty">'+fr+'</div><div>N° '+d.no+'</div><div>Date : '+dfmt(d.date)+'</div></div></div>'
+return '<div class="row noprint"></div><div class="card noprint"><h2>🖨️ الطابعة</h2><div class="row"><select id="paper" onchange="setPaper(this.value)"><option value="a4" '+(paper()==='a4'?'selected':'')+'>HP LaserJet Pro 4002dn، ورق A4</option><option value="80" '+(paper()==='80'?'selected':'')+'>Epson، وصل 80 مم</option><option value="58" '+(paper()==='58'?'selected':'')+'>Epson، وصل 58 مم</option></select></div><small style="color:#666">الاختيار يُحفظ تلقائياً. اختر نفس الطابعة في نافذة الطباعة.</small></div><div class="row noprint"><button class="btn" onclick="doPrint()">طباعة / حفظ PDF</button>'+(isMob()?'<button class="btn k" onclick="sharePdf()">'+LT('📤 مشاركة PDF','📤 Partager le PDF','📤 Share PDF')+'</button>':'')+'<button class="btn k" onclick="editDoc(\''+d.id+'\')">'+LT('✏️ تعديل','✏️ Modifier','✏️ Edit')+'</button><button class="btn k" onclick="tkOpen()">🧾 تذكرة Epson</button><button class="btn g" onclick="go(\'docs\')">رجوع</button></div>'
++payCard(d)+'<div class="sheet mod"><div class="hd"><div><div class="brand">IBRA<b>@TECH</b></div><div class="sub">'+E(k.sub)+'</div></div><div class="dt"><div class="ty">'+fr+'</div><div>N° '+d.no+'</div><div>Date : '+dfmt(d.date)+'</div></div></div>'
 +((c.name||c.addr||c.ice||c.phone)?'<div class="cl"><b>'+E(c.name||'')+'</b>'+(c.name&&c.addr?'<br>':'')+(c.addr?E(c.addr):'')+(c.ice?(c.name||c.addr?' - ':'')+'ICE : '+E(c.ice):'')+(c.phone?'<br>'+E(c.phone):'')+'</div>':'')
-+'<table><tr><th>Désignation</th><th class="n q">Qté</th><th class="n u">Prix unitaire</th><th class="n t">Total</th></tr>'+rows+'</table><div class="tt">'+tot+'</div>'
++'<table><tr><th>Désignation</th><th class="n q">Qté</th><th class="n u">Prix unitaire</th><th class="n t">Total</th></tr>'+rows+'</table><div class="tt">'+tot+'</div>'+payPrint(d)
 +(d.note?'<div class="nt">'+E(d.note)+'</div>':'')+'<div id="qrbox" class="qrb"></div><div class="sp"></div><div class="sg"><span></span><span>'+(d.type==='devis'?'Valable 30 jours':'')+'</span></div>'+ft+'</div>'};
 })();
 </script>
@@ -913,6 +932,7 @@ function trow(a,b){ltxt(a,tx+16,y+28,26,DK,0);ltxt(b,W-M-14,y+28,26,DK,0,'right'
 if(d.type!=='bon'){trow('Total HT',fm2(T.ht)+' MAD');trow('TVA '+d.tva+'%',fm2(T.tva)+' MAD')}
 x.fillStyle=BL;x.fillRect(tx,y+4,470,4);y+=18;
 ltxt('Net à payer :',tx+16,y+40,32,DK,1);ltxt(fm2(T.ttc)+' MAD',W-M-14,y+40,32,DK,1,'right');y+=70;
+if(d.pays&&d.pays.length&&d.type!=='devis'){d.pays.forEach(function(p){ltxt('Paiement du '+dfmt(p.date),tx+16,y+28,24,GR,0);ltxt('- '+fm2(p.amt)+' MAD',W-M-14,y+28,24,GR,0,'right');y+=40});x.fillStyle=BL;x.fillRect(tx,y+2,470,3);y+=14;ltxt('Reste à payer :',tx+16,y+36,28,DK,1);ltxt(fm2(RM(d))+' MAD',W-M-14,y+36,28,DK,1,'right');y+=60}
 if(d.note){y+=14;wrap(d.note,W-2*M,24,0).forEach(function(t){txt(t,M,y+28,24,'#444',0,'left');y+=34})}
 // footer
 var fl=[];fl.push('ibra@tech');var l3=[k.web,k.mail].filter(Boolean).join(' - ');if(l3)fl.push(l3);if(k.thx)fl.push(k.thx);

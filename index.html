@@ -797,7 +797,8 @@ function hx(b){return Array.from(new Uint8Array(b)).map(function(x){return ('0'+
 function hsh(p,salt){var enc=window.TextEncoder?new TextEncoder():null;try{if(window.crypto&&crypto.subtle&&enc)return crypto.subtle.importKey('raw',enc.encode(p),'PBKDF2',false,['deriveBits']).then(function(k){return crypto.subtle.deriveBits({name:'PBKDF2',salt:enc.encode(salt),iterations:100000,hash:'SHA-256'},k,256)}).then(function(b){return 'p'+hx(b)})}catch(e){}
 var s=salt+':'+p,x=5381,y=52711;for(var r=0;r<200;r++)for(var i=0;i<s.length;i++){x=((x*33)^s.charCodeAt(i))>>>0;y=(y*31+s.charCodeAt(i))|0}return Promise.resolve('f'+x.toString(16)+(y>>>0).toString(16))}
 function auth(){try{return JSON.parse(localStorage.getItem(KA)||'null')}catch(e){return null}}
-function authed(){return localStorage.getItem(KR)==='1'||sessionStorage.getItem(KS)==='1'}
+try{localStorage.removeItem(KR)}catch(e){}
+function authed(){return sessionStorage.getItem(KS)==='1'}
 function E(x){return String(x==null?'':x).replace(/[&<>"]/g,function(m){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]})}
 var LOGO=(document.querySelector('#logo img')||{}).src||'';
 var css='#ib-login{position:fixed;inset:0;z-index:2147483000;overflow:auto;display:flex;align-items:center;justify-content:center;padding:18px;background:linear-gradient(160deg,#0f3f9e 0%,#1E63E9 55%,#5b93f5 100%);font-family:"Segoe UI",Tahoma,Arial,sans-serif;color:#161616}'
@@ -820,8 +821,8 @@ o.setAttribute('dir',lg==='ar'?'rtl':'ltr');
 var h='<div class="c"><div class="lg">'+(LOGO?'<img src="'+LOGO+'" alt="">':'')+'<b>IBRA<span>@TECH</span></b></div><div class="sb">'+L('تسيير المحل','Gestion du magasin','Shop management')+'</div>';
 if(mode==='setup'){h+='<h2>'+(a?L('اختر كلمة سر جديدة','Choisissez un nouveau mot de passe','Choose a new password'):L('أنشئ حسابك لأول مرة','Créez votre compte (première fois)','Create your account (first time)'))+'</h2><div class="hint">'+L('الاسم وكلمة السر يُحفظان في هذا الجهاز فقط. بياناتك لا تتغير.','Nom et mot de passe enregistrés sur cet appareil seulement. Vos données ne changent pas.','Username and password are saved on this device only. Your data is not changed.')+'</div>'
 +fld('ibu','👤 '+L('اسم المستخدم','Nom d\'utilisateur','Username'),'text','username',a?a.u:'')+fld('ibp','🔒 '+L('كلمة السر (6 أحرف على الأقل)','Mot de passe (6 caractères minimum)','Password (6 characters minimum)'),'password','new-password')+fld('ibp2','🔒 '+L('أعد كتابة كلمة السر','Répétez le mot de passe','Repeat the password'),'password','new-password');}
-else{h+=fld('ibu','👤 '+L('اسم المستخدم','Nom d\'utilisateur','Username'),'text','username',a?a.u:'')+fld('ibp','🔒 '+L('كلمة السر','Mot de passe','Password'),'password','current-password');}
-h+='<div class="rm"><label><input type="checkbox" id="ibr" checked> '+L('تذكرني','Se souvenir de moi','Remember me')+'</label>'+(mode==='login'?'<a id="ibf">'+L('نسيت كلمة السر؟','Mot de passe oublié ?','Forgot password?')+'</a>':'')+'</div>'
+else{h+=(a?'<input type="hidden" id="ibu" value="'+E(a.u)+'"><div class="hint" style="margin-top:6px;font-size:16px">👤 <b dir="ltr">'+E(a.u)+'</b></div>':fld('ibu','👤 '+L('اسم المستخدم','Nom d\'utilisateur','Username'),'text','username',''))+fld('ibp','🔒 '+L('كلمة السر','Mot de passe','Password'),'password','current-password');}
+h+='<div class="rm"><span></span>'+(mode==='login'?'<a id="ibf">'+L('نسيت كلمة السر؟','Mot de passe oublié ?','Forgot password?')+'</a>':'')+'</div>'
 +'<button class="go" id="ibg">'+(mode==='setup'?L('إنشاء ودخول','Créer et entrer','Create and enter'):L('⇥ دخول','⇥ Connexion','⇥ Login'))+'</button><div class="m" id="ibm"></div>'
 +'<div class="lang">'+[['en','English'],['fr','Français'],['ar','العربية']].map(function(x){return '<a data-l="'+x[0]+'" class="'+(lg===x[0]?'on':'')+'">'+x[1]+'</a>'}).join('')+'</div></div>';
 o.innerHTML=h;document.body.appendChild(o);
@@ -829,18 +830,23 @@ function msg(t,ok){var m=document.getElementById('ibm');m.className='m'+(ok?' o'
 function v(id){var e=document.getElementById(id);return e?e.value:''}
 Array.prototype.forEach.call(o.querySelectorAll('.eye'),function(b){b.onclick=function(){var i=document.getElementById(b.dataset.for);i.type=i.type==='password'?'text':'password'}});
 Array.prototype.forEach.call(o.querySelectorAll('.lang a'),function(x){x.onclick=function(){localStorage.setItem('sx_lang',x.dataset.l);try{if(window.render)render()}catch(e){}show(mode)}});
-function done(rem){if(rem){localStorage.setItem(KR,'1')}else{localStorage.removeItem(KR);sessionStorage.setItem(KS,'1')}o.remove();try{if(window.render)render()}catch(e){}}
+function done(rem){sessionStorage.setItem(KS,'1');o.remove();try{if(window.render)render()}catch(e){}}
 var f=document.getElementById('ibf');if(f)f.onclick=function(){msg(L('لإعادة تعيين كلمة السر: افتح الرابط الخاص (الذي أعطاه لك مساعدك) على هذا الجهاز. بياناتك لا تُمس.','Pour réinitialiser : ouvrez le lien privé (reçu de votre assistant) sur cet appareil. Vos données ne sont pas touchées.','To reset: open your private link (from your assistant) on this device. Your data is not touched.'),1)};
-document.getElementById('ibg').onclick=function(){var u=v('ibu').trim(),p=v('ibp'),rem=document.getElementById('ibr').checked;
+document.getElementById('ibg').onclick=function(){var u=v('ibu').trim(),p=v('ibp'),rem=0;
 if(mode==='setup'){if(u.length<2)return msg(L('اكتب اسم المستخدم','Saisissez le nom d\'utilisateur','Enter a username'));if(p.length<6)return msg(L('كلمة السر قصيرة (6 أحرف على الأقل)','Mot de passe trop court (6 minimum)','Password too short (6 minimum)'));if(p!==v('ibp2'))return msg(L('كلمتا السر غير متطابقتين','Les mots de passe ne correspondent pas','Passwords do not match'));
 var salt=rnd();return hsh(p,salt).then(function(hh){localStorage.setItem(KA,JSON.stringify({u:u,s:salt,h:hh}));window.__ibKey=0;done(rem)})}
 if(Date.now()<until)return msg(L('محاولات كثيرة، انتظر 30 ثانية','Trop d\'essais, attendez 30 secondes','Too many tries, wait 30 seconds'));
-if(!u||!p)return msg(L('اكتب اسم المستخدم وكلمة السر','Saisissez le nom et le mot de passe','Enter username and password'));
+if(!u||!p)return msg(L('اكتب كلمة السر','Saisissez le mot de passe','Enter the password'));
 var a2=auth();if(!a2)return show('setup');
 hsh(p,a2.s).then(function(hh){if(hh===a2.h&&u.toLowerCase()===String(a2.u).toLowerCase()){fails=0;done(rem)}else{fails++;if(fails>=5){fails=0;until=Date.now()+30000;msg(L('محاولات كثيرة، انتظر 30 ثانية','Trop d\'essais, attendez 30 secondes','Too many tries, wait 30 seconds'))}else msg(L('اسم المستخدم أو كلمة السر خاطئة','Nom d\'utilisateur ou mot de passe incorrect','Wrong username or password'))}})};
 o.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();document.getElementById('ibg').click()}});
 setTimeout(function(){var i=document.getElementById(mode==='login'&&auth()?'ibp':'ibu');if(i)i.focus()},60)}
-window.ibLogout=function(){localStorage.removeItem(KR);sessionStorage.removeItem(KS);show('login')};
+var busyT=0;function busy(){busyT=Date.now()+120000}
+document.addEventListener('click',function(e){var t=e.target&&e.target.closest?e.target.closest('input[type=file],label,button,a,[onclick]'):null;if(!t)return;var x=(t.getAttribute('onclick')||'')+' '+(t.type||'')+' '+(t.getAttribute('download')||'')+' '+(t.htmlFor||'');if(/file|share|Pdf|pdf|download|print|backup|import|export/i.test(x))busy()},true);
+function lockNow(){if(Date.now()<busyT)return;if(!auth())return;sessionStorage.removeItem(KS);if(!document.getElementById('ib-login'))show('login')}
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden')lockNow()});
+window.addEventListener('pagehide',function(){lockNow()});
+window.ibLogout=function(){sessionStorage.removeItem(KS);show('login')};
 window.ibChangePw=function(){show('setup')};
 window.ibAccountCard=function(){var a=auth();if(!a)return '';return '<div class="card"><h2>👤 '+L('الحساب','Compte','Account')+'</h2><small>'+L('مسجّل الدخول باسم','Connecté en tant que','Signed in as')+': <b>'+E(a.u)+'</b></small><div class="row" style="margin-top:8px"><button class="btn k" onclick="ibChangePw()">'+L('تغيير كلمة السر','Changer le mot de passe','Change password')+'</button><button class="btn g" onclick="ibLogout()">'+L('تسجيل الخروج','Se déconnecter','Log out')+'</button></div><small>'+L('قفل خفيف على هذا الجهاز: يمنع الفضول العادي، ليس حماية قوية للبيانات.','Verrou léger sur cet appareil : évite les curieux, pas une protection forte des données.','Light lock on this device: stops casual snooping, not strong data protection.')+'</small></div>'};
 function init(){var a=auth();if(a&&window.__ibKey){show('setup');return}if(!a){show('setup');return}if(!authed())show('login')}

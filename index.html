@@ -955,7 +955,7 @@ var fr=d.type==='devis'?'DEVIS':d.type==='bon'?'BON DE LIVRAISON':'FACTURE';
 var rows=d.lines.map(function(l,i){return '<tr><td>'+E(l.name)+'</td><td class="n q">'+l.qty+'</td><td class="n">'+fm2(l.price)+'</td><td class="n">'+fm2(l.qty*l.price)+'</td></tr>'}).join('');
 var tot=(d.type==='bon'?'':'<div><span>Total HT</span><span>'+fm2(T.ht)+' MAD</span></div><div><span>TVA '+d.tva+'%</span><span>'+fm2(T.tva)+' MAD</span></div>')+'<div class="np"><span>Net à payer :</span><span>'+fm2(T.ttc)+' MAD</span></div>';
 var l1=[k.addr].filter(Boolean).join(''),l2=[k.web,k.mail].filter(Boolean).map(E).join(' - ');
-var ft='<div class="ft">'+'<div><b>ibra@tech</b></div>'+(l2?'<div>'+l2+'</div>':'')+(k.thx?'<div>'+E(k.thx)+'</div>':'')+'</div>';
+var ft='<div class="ft">'+'<div><b>NEWTECH</b></div>'+(l2?'<div>'+l2+'</div>':'')+(k.thx?'<div>'+E(k.thx)+'</div>':'')+'</div>';
 return '<div class="row noprint"></div><div class="card noprint"><h2>🖨️ الطابعة</h2><div class="row"><select id="paper" onchange="setPaper(this.value)"><option value="a4" '+(paper()==='a4'?'selected':'')+'>HP LaserJet Pro 4002dn، ورق A4</option><option value="80" '+(paper()==='80'?'selected':'')+'>Epson، وصل 80 مم</option><option value="58" '+(paper()==='58'?'selected':'')+'>Epson، وصل 58 مم</option></select></div><small style="color:#666">الاختيار يُحفظ تلقائياً. اختر نفس الطابعة في نافذة الطباعة.</small></div><div class="row noprint"><button class="btn" onclick="doPrint()">طباعة / حفظ PDF</button>'+(isMob()?'<button class="btn k" onclick="sharePdf()">'+LT('📤 مشاركة PDF','📤 Partager le PDF','📤 Share PDF')+'</button>':'')+''+(d.type==='devis'?'<button class="btn" onclick="toInv(\''+d.id+'\')">'+LT('⇢ إلى فاتورة','⇢ En facture','⇢ To invoice')+'</button><button class="btn" onclick="toBon(\''+d.id+'\')">'+LT('⇢ إلى بون','⇢ En bon','⇢ To bon')+'</button>':'')+'<button class="btn k" onclick="editDoc(\''+d.id+'\')">'+LT('✏️ تعديل','✏️ Modifier','✏️ Edit')+'</button><button class="btn k" onclick="tkOpen()">🧾 تذكرة Epson</button><button class="btn g" onclick="go(\'docs\')">رجوع</button></div>'
 +payCard(d)+'<div class="sheet mod"><div class="hd"><div><div class="brand">NEW<b>TECH</b></div><div class="sub">'+E(k.sub)+'</div></div><div class="dt"><div class="ty">'+fr+'</div><div>N° '+d.no+'</div><div>Date : '+dfmt(d.date)+'</div></div></div>'
 +((c.name||c.addr||c.ice||c.phone)?'<div class="cl"><b>'+E(c.name||'')+'</b>'+(c.name&&c.addr?'<br>':'')+(c.addr?E(c.addr):'')+(c.ice?(c.name||c.addr?' - ':'')+'ICE : '+E(c.ice):'')+(c.phone?'<br>'+E(c.phone):'')+'</div>':'')
@@ -1006,7 +1006,7 @@ ltxt('Net à payer :',tx+16,y+40,32,DK,1);ltxt(fm2(T.ttc)+' MAD',W-M-14,y+40,32,
 if(d.pays&&d.pays.length&&d.type!=='devis'){d.pays.forEach(function(p){ltxt('Paiement du '+dfmt(p.date),tx+16,y+28,24,GR,0);ltxt('- '+fm2(p.amt)+' MAD',W-M-14,y+28,24,GR,0,'right');y+=40});x.fillStyle=BL;x.fillRect(tx,y+2,470,3);y+=14;ltxt('Reste à payer :',tx+16,y+36,28,DK,1);ltxt(fm2(RM(d))+' MAD',W-M-14,y+36,28,DK,1,'right');y+=60}
 if(d.note){y+=14;wrap(d.note,W-2*M,24,0).forEach(function(t){txt(t,M,y+28,24,'#444',0,'left');y+=34})}
 // footer
-var fl=[];fl.push('ibra@tech');var l3=[k.web,k.mail].filter(Boolean).join(' - ');if(l3)fl.push(l3);if(k.thx)fl.push(k.thx);
+var fl=[];fl.push('NEWTECH');var l3=[k.web,k.mail].filter(Boolean).join(' - ');if(l3)fl.push(l3);if(k.thx)fl.push(k.thx);
 var fh=30+fl.length*40+30;
 var H=Math.max(Math.round(1754/KS),y+120+fh+80);
 var sy=H-fh-100;

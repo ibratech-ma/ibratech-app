@@ -843,13 +843,13 @@ o.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();
 setTimeout(function(){var i=document.getElementById(mode==='login'&&auth()?'ibp':'ibu');if(i)i.focus()},60)}
 var busyT=0;function busy(){busyT=Date.now()+120000}
 document.addEventListener('click',function(e){var t=e.target&&e.target.closest?e.target.closest('input[type=file],label,button,a,[onclick]'):null;if(!t)return;var x=(t.getAttribute('onclick')||'')+' '+(t.type||'')+' '+(t.getAttribute('download')||'')+' '+(t.htmlFor||'');if(/file|share|Pdf|pdf|download|print|backup|import|export/i.test(x))busy()},true);
-function lockNow(){if(Date.now()<busyT)return;if(!auth())return;sessionStorage.removeItem(KS);if(!document.getElementById('ib-login'))show('login')}
+function lockNow(){return}
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden')lockNow()});
 window.addEventListener('pagehide',function(){lockNow()});
 window.ibLogout=function(){sessionStorage.removeItem(KS);show('login')};
 window.ibChangePw=function(){show('setup')};
-window.ibAccountCard=function(){var a=auth();if(!a)return '';return '<div class="card"><h2>👤 '+L('الحساب','Compte','Account')+'</h2><small>'+L('مسجّل الدخول باسم','Connecté en tant que','Signed in as')+': <b>'+E(a.u)+'</b></small><div class="row" style="margin-top:8px"><button class="btn k" onclick="ibChangePw()">'+L('تغيير كلمة السر','Changer le mot de passe','Change password')+'</button><button class="btn g" onclick="ibLogout()">'+L('تسجيل الخروج','Se déconnecter','Log out')+'</button></div><small>'+L('قفل خفيف على هذا الجهاز: يمنع الفضول العادي، ليس حماية قوية للبيانات.','Verrou léger sur cet appareil : évite les curieux, pas une protection forte des données.','Light lock on this device: stops casual snooping, not strong data protection.')+'</small></div>'};
-function init(){var a=auth();if(a&&window.__ibKey){show('setup');return}if(!a){show('setup');return}if(!authed())show('login')}
+window.ibAccountCard=function(){return '';var a=auth();if(!a)return '';return '<div class="card"><h2>👤 '+L('الحساب','Compte','Account')+'</h2><small>'+L('مسجّل الدخول باسم','Connecté en tant que','Signed in as')+': <b>'+E(a.u)+'</b></small><div class="row" style="margin-top:8px"><button class="btn k" onclick="ibChangePw()">'+L('تغيير كلمة السر','Changer le mot de passe','Change password')+'</button><button class="btn g" onclick="ibLogout()">'+L('تسجيل الخروج','Se déconnecter','Log out')+'</button></div><small>'+L('قفل خفيف على هذا الجهاز: يمنع الفضول العادي، ليس حماية قوية للبيانات.','Verrou léger sur cet appareil : évite les curieux, pas une protection forte des données.','Light lock on this device: stops casual snooping, not strong data protection.')+'</small></div>'};
+function init(){}
 if(document.body)init();else document.addEventListener('DOMContentLoaded',init)
 })();
 </script><script>
